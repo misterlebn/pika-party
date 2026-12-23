@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Pika Party</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1b1030;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#stage{position:absolute;left:0;top:0;width:960px;height:540px;transform-origin:0 0;overflow:hidden;border-radius:14px;box-shadow:0 10px 40px #000a;background:#2a1440}
+#cv{position:absolute;inset:0;width:960px;height:540px;image-rendering:pixelated}
+#ui{position:absolute;inset:0;pointer-events:none}
+#ui>*{pointer-events:auto}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,8,40,.45)}
+.card{background:#fff8e7;border:4px solid #3a2340;border-radius:18px;box-shadow:0 6px 0 #3a2340;padding:16px 22px;color:#3a2340;max-width:860px}
+.card h2{margin:0 0 6px;font-size:28px;color:#c2361c;letter-spacing:.02em}
+.card p{margin:6px 0;font-size:17px;line-height:1.35}
+.btn{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:19px;font-family:inherit;color:#3a2340;background:#ffd23a;border:3px solid #3a2340;border-radius:12px;padding:8px 16px;box-shadow:0 4px 0 #3a2340;cursor:pointer;margin:4px}
+.btn:hover,.btn.sel{background:#ffe680;transform:translateY(-1px)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #3a2340}
+.btn.alt{background:#fff}
+.btn.sm{font-size:14px;padding:5px 10px}
+.mcol .btn{min-width:320px;font-size:22px;padding:10px 18px;margin:5px 0}.mcol .btn.sm{min-width:0;font-size:14px;margin-top:10px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.gif{image-rendering:pixelated}
+#menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 50px}
+.logo{font-size:64px;font-weight:900;color:#ffd23a;margin:0;line-height:.95;text-shadow:0 5px 0 #c2361c,0 9px 0 #3a2340;letter-spacing:.02em}
+.sub{color:#fff;font-size:18px;margin:8px 0 18px;text-shadow:0 2px 0 #3a2340}
+.mcol{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.host{position:relative;display:flex;flex-direction:column;align-items:center}
+.host img{width:190px;height:190px;object-fit:contain}
+.bub{background:#fff;border:3px solid #3a2340;border-radius:14px;padding:10px 14px;font-size:16px;color:#3a2340;max-width:290px;margin-bottom:6px;position:relative}
+.bub:after{content:"";position:absolute;left:50%;bottom:-12px;border:8px solid transparent;border-top-color:#3a2340;transform:translateX(-50%)}
+.ver{position:absolute;left:12px;bottom:8px;color:#fff9;font-size:12px}
+#dlg{position:absolute;left:30px;right:30px;bottom:20px;display:flex;gap:14px;align-items:flex-end;cursor:pointer}
+#dlg .pt{width:120px;height:120px;background:#fff8e7;border:4px solid #3a2340;border-radius:16px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+#dlg .pt img{max-width:110px;max-height:110px}
+#dlg .tx{flex:1;background:#fff8e7;border:4px solid #3a2340;border-radius:16px;box-shadow:0 5px 0 #3a2340;padding:12px 18px;min-height:96px;color:#3a2340;font-size:19px;line-height:1.35}
+#dlg .tx b{display:block;color:#c2361c;font-size:16px;margin-bottom:2px}
+#dlg .nx{float:right;font-size:13px;opacity:.6;margin-top:6px}
+.grid{display:grid;gap:8px}
+.cell{background:#fff;border:3px solid #3a2340;border-radius:12px;padding:6px;text-align:center;font-size:13px;font-weight:700;cursor:pointer;position:relative}
+.cell img{width:64px;height:64px;object-fit:contain;display:block;margin:0 auto}
+.cell.lock{cursor:default;color:#9a8aa0}
+.cell.lock img{filter:brightness(0) opacity(.35)}
+.cell.on{background:#ffe680}
+.cell.done:after{content:"★";position:absolute;right:6px;top:2px;color:#e0a000;font-size:16px}
+.vs{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0}
+.vs img{width:96px;height:96px;object-fit:contain}
+.vs .v{font-size:34px;font-weight:900;color:#c2361c}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+table.sc{border-collapse:collapse;margin:8px auto;font-size:17px}
+table.sc td{padding:4px 10px;border-bottom:2px solid #3a234022}
+table.sc img{width:40px;height:40px;object-fit:contain;vertical-align:middle}
+#pad{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;padding:10px 16px 16px;pointer-events:none;z-index:5}
+#pad .g{display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(2,62px);gap:6px;pointer-events:auto}
+#pad button{font-weight:900;font-size:24px;font-family:inherit;border:3px solid #3a2340;border-radius:14px;background:#fff8e7cc;color:#3a2340;touch-action:none}
+#pad .a{width:88px;height:88px;border-radius:50%;background:#ffd23acc;font-size:30px;pointer-events:auto;align-self:end}
+body.touch #pad{display:flex}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" width="960" height="540"></canvas><div id="ui"></div></div>
+<div id="pad"><div class="g"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div><button class="a" data-k="a">A</button></div>
+<script>
+'use strict';
+const VERSION='V00.07';
+/* ---------- personnages ---------- */
+const CH={
+ pika:{n:'Pikachu',id:25},emolga:{n:'Emolga',id:587},posi:{n:'Posipi',id:311},nega:{n:'Négapi',id:312},
+ raichuA:{n:"Raichu d'Alola",id:10100},pohm:{n:'Pohm',id:921},pohmotte:{n:'Pohmotte',id:922},pachi:{n:'Pachirisu',id:417},
+ raichu:{n:'Raichu',id:26},pichu:{n:'Pichu',id:172},dedenne:{n:'Dedenne',id:702},togede:{n:'Togedemaru',id:777},
+ morpeko:{n:'Morpeko',id:877},mimiqui:{n:'Mimiqui',id:778},pohmarmotte:{n:'Pohmarmotte',id:923},
+ belle:{n:'Pika Bergère',id:10081},rock:{n:'Pikachu Rockeur, Monsieur Loyal',id:10080},phd:{n:'Pikachu Scientifique',id:10083},libre:{n:'Pikachu Catcheur',id:10084}
+};
+const ROSTER=['pika','raichu','pohm','emolga','dedenne','pachi','morpeko','raichuA','pohmotte','pichu','togede','posi','nega','mimiqui','pohmarmotte'];
+const IMG={};for(const k in CH){const i=new Image();i.src='sprites/'+CH[k].id+'.png';IMG[k]=i}
+const OVK=['pika','raichu','raichuA','pichu','posi','nega','pachi','dedenne','togede','emolga','mimiqui','morpeko','pohm','pohmotte','pohmarmotte','belle','phd','libre'];const OV={};OVK.forEach(k=>{const i=new Image();i.src='ov/'+k+'.png';OV[k]=i});
+const gif=k=>'sprites/'+CH[k].id+'.gif';
+const png=k=>'sprites/'+CH[k].id+'.png';
+
+/* ---------- sauvegarde ---------- */
+const SK='pikaParty1';
+let S={un:['pika'],st:0,best:{}};
+try{const s=JSON.parse(localStorage.getItem(SK)||'null');if(s)S=Object.assign(S,s)}catch(e){}
+function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
+function unlock(...ks){for(const k of ks)if(!S.un.includes(k))S.un.push(k);save()}
+
+/* ---------- outils ---------- */
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const C=$('cv'),X=C.getContext('2d');X.imageSmoothingEnabled=false;
+const UI=$('ui');
+function fit(){const s=Math.min(innerWidth/960,innerHeight/540);const st=$('stage');st.style.transform='scale('+s+')';st.style.left=((innerWidth-960*s)/2)+'px';st.style.top=((innerHeight-540*s)/2)+'px';FIT=s}
+let FIT=1;addEventListener('resize',fit);fit();
+if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
+
+/* ---------- son ---------- */
+let AC=null;
+function sfx(f=440,d=.08,ty='square',v=.06){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=ty;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const ding=()=>{sfx(880,.1);setTimeout(()=>sfx(1320,.12),70)},bonk=()=>sfx(120,.18,'sawtooth',.08),tick=()=>sfx(660,.05);
+
+/* ---------- entrées ---------- */
+const KM={ArrowLeft:'left',KeyA:'left',KeyQ:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',KeyZ:'up',ArrowDown:'down',KeyS:'down',Space:'a',Enter:'a',KeyE:'a',Digit1:'n1',Digit2:'n2',Digit3:'n3',Digit4:'n4',Numpad1:'n1',Numpad2:'n2',Numpad3:'n3',Numpad4:'n4',KeyR:'r'};
+const HELD={},PR=new Set();let CLK=[];
+function press(k){if(!HELD[k])PR.add(k);HELD[k]=1}
+function rel(k){HELD[k]=0}
+addEventListener('keydown',e=>{const k=KM[e.code];if(!k)return;if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;press(k);onKey(k)});
+addEventListener('keyup',e=>{const k=KM[e.code];if(k)rel(k)});
+document.querySelectorAll('#pad [data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();press(k);onKey(k)});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>rel(k)))});
+const held=k=>!!HELD[k],hit=k=>PR.has(k);
+C.addEventListener('pointerdown',e=>{const r=C.getBoundingClientRect();CLK.push({x:(e.clientX-r.left)/r.width*960,y:(e.clientY-r.top)/r.height*540})});
+let keyHook=null;function onKey(k){if(keyHook)keyHook(k)}
+
+/* ---------- dessin ---------- */
+const ROW={d:0,l:1,r:2,u:3};let LD='d';function pdir(){const d=held('up')?'u':held('down')?'d':held('left')?'l':held('right')?'r':null;if(d)LD=d;return LD}
+function spr(k,x,y,s=96,flip=false,a=1,dir,still){const ov=OV[k];if(ov&&ov.complete&&ov.naturalWidth){const fw=ov.naturalWidth/4,row=ROW[dir||(flip?'r':'d')],fr=still?0:Math.floor(IT*7+x*.01)%4,S=s*1.75*.9;X.save();X.globalAlpha=a;X.drawImage(ov,fr*fw,row*fw,fw,fw,x-S/2,y-S/2,S,S);X.restore();return}const im=IMG[k];if(!im||!im.complete||!im.naturalWidth)return;X.save();X.globalAlpha=a;X.translate(x,y);if(flip)X.scale(-1,1);s*=1.75;X.drawImage(im,-s/2,-s/2,s,s);X.restore()}
+function txt(s,x,y,sz=24,col='#fff',al='center',st='#3a2340'){X.font='900 '+sz+'px "Trebuchet MS",system-ui,sans-serif';X.textAlign=al;X.textBaseline='middle';if(st){X.lineWidth=Math.max(3,sz/6);X.strokeStyle=st;X.lineJoin='round';X.strokeText(s,x,y)}X.fillStyle=col;X.fillText(s,x,y)}
+function grad(a,b,y0=0,y1=540){const g=X.createLinearGradient(0,y0,0,y1);g.addColorStop(0,a);g.addColorStop(1,b);X.fillStyle=g;X.fillRect(0,y0,960,y1-y0)}
+function rr(x,y,w,h,r,f,s){X.beginPath();X.roundRect?X.roundRect(x,y,w,h,r):X.rect(x,y,w,h);if(f){X.fillStyle=f;X.fill()}if(s){X.lineWidth=3;X.strokeStyle=s;X.stroke()}}
+function bar(x,y,w,h,v,col){rr(x,y,w,h,h/2,'#3a2340');rr(x+3,y+3,Math.max(0,(w-6)*clamp(v,0,1)),h-6,(h-6)/2,col)}
+let IT=0;
+const GFX={};['field','beach','water','snow','forest','cave','indoora','city','sky','lava','underwater','mountain','champion','cosmic','powerplant','darkgym','swamp','deserty','pokecenter','caveice','CHERIBERRY','ORANBERRY','SITRUSBERRY','PECHABERRY','RAZZBERRY','LUMBERRY','POKEBALL','GREATBALL','ULTRABALL','SAFARIBALL','MASTERBALL','SNOWBALL','STARPIECE','STARDUST','COIN_GOLD','AIRBALLOON','RUBY','LIGHTBALL'].forEach(n=>{const i=new Image();i.src='gfx/'+n+'.png';GFX[n]=i});
+function bg(n){const im=GFX[n];if(im&&im.naturalWidth){X.imageSmoothingEnabled=false;X.drawImage(im,0,0,960,540)}else{X.fillStyle='#3a2a5a';X.fillRect(0,0,960,540)}}
+function itm(n,x,y,s=48,a=1){const im=GFX[n];if(!im||!im.naturalWidth)return;X.save();X.globalAlpha=a;X.drawImage(im,x-s/2,y-s/2,s,s);X.restore()}
+const VF=new Image();VF.src='gfx/vf_tiles.png';function vft(i,x,y,s){if(VF.naturalWidth)X.drawImage(VF,i*64,0,64,64,x-s/2,y-s/2,s,s)}
+const BERRIES=['CHERIBERRY','ORANBERRY','SITRUSBERRY','PECHABERRY','RAZZBERRY','LUMBERRY'];
+function tent(dt){IT+=dt;grad('#3b1a5c','#160a28');X.save();X.translate(480,-40);for(let i=0;i<24;i++){X.rotate(Math.PI*2/24);X.fillStyle=i%2?'#c2361c33':'#ffd23a22';X.beginPath();X.moveTo(0,0);X.lineTo(-90,700);X.lineTo(90,700);X.fill()}X.restore();
+ for(let i=0;i<26;i++){const x=i*38+10,y=24+Math.sin(i*.9)*8,on=(Math.floor(IT*3)+i)%3===0;X.fillStyle=on?'#ffe680':'#a0782a';X.beginPath();X.arc(x,y,5,0,7);X.fill()}
+ X.fillStyle='#5b2a1a';X.fillRect(0,470,960,70);X.fillStyle='#7a3a22';for(let i=0;i<960;i+=48)X.fillRect(i,470,24,70)}
+
+/* ---------- interface ---------- */
+function clearUI(){UI.innerHTML='';keyHook=null}
+function el(h){const d=document.createElement('div');d.innerHTML=h.trim();return d.firstChild}
+function navButtons(root){const bs=[...root.querySelectorAll('.btn:not([disabled])')];let i=0;if(!bs.length)return;const up=()=>bs.forEach((b,j)=>b.classList.toggle('sel',j===i));up();
+ keyHook=k=>{if(k==='up'||k==='left'){i=(i-1+bs.length)%bs.length;up();tick()}else if(k==='down'||k==='right'){i=(i+1)%bs.length;up();tick()}else if(k==='a'){bs[i].click()}}}
+function say(who,t){return new Promise(res=>{const c=CH[who];const d=el(`<div id="dlg"><div class="pt"><img class="gif" src="${gif(who)}"></div><div class="tx"><b>${c.n}</b>${t}<span class="nx">A / clic ▶</span></div></div>`);UI.appendChild(d);
+ const done=()=>{d.remove();keyHook=null;tick();res()};d.onclick=done;setTimeout(()=>{keyHook=k=>{if(k==='a')done()}},150)})}
+async function talk(lines){for(const [w,t] of lines)await say(w,t)}
+function card(html,btns){return new Promise(res=>{const o=el(`<div class="ov"><div class="card">${html}<div class="row"></div></div></div>`);const row=o.querySelector('.row');
+ btns.forEach(([l,v,cl])=>{const b=el(`<button class="btn ${cl||''}">${l}</button>`);b.onclick=()=>{o.remove();keyHook=null;tick();res(v)};row.appendChild(b)});UI.appendChild(o);setTimeout(()=>navButtons(o),120)})}
+
+/* ---------- boucle ---------- */
+let scene=null,last=0;
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ if(scene){const g=scene.g;
+  if(scene.cd>0){scene.cd-=dt;const n=Math.ceil(scene.cd);if(n!==scene.lc){scene.lc=n;n>0?sfx(520,.12):sfx(1040,.25)}}
+  else if(!g.done){g.update(dt)}else{scene.end+=dt;if(scene.end>1.1&&!scene.res){scene.res=1;scene.cb(g.res)}}
+  g.draw();
+  if(scene.cd>0)txt(String(Math.ceil(scene.cd)),480,260,120,'#ffd23a');else if(scene.cd>-.6){scene.cd-=dt;txt('GO !',480,260,110,'#ffd23a')}
+  if(g.done)txt(g.res.win?'GAGNÉ !':'PERDU…',480,250,80,g.res.win?'#ffd23a':'#9ad0ff');
+ }else tent(dt);
+ PR.clear();CLK=[];requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* ---------- mini-jeux ---------- */
+const G={};
+function cpuB(d){return clamp(Math.round(10*rnd(.62,1)*Math.min(1,.82*d)),0,10)}
+
+G.course={n:'Sprint Tonnerre',hero:'pika',rival:'raichu',host:'rock',low:true,unit:'s',
+ how:'Appuie très vite sur ◀ et ▶ en alternance pour courir. Arrive le premier au bout des 100 m !',
+ sim:d=>100/(9.4*d*rnd(.9,1.1))+.6,
+ make(o){let px=0,pv=0,cx=0,cv=0,lst='',t=0,pt=null,ct=null;const cs=9.4*o.diff;
+ return{done:false,update(dt){t+=dt;const L=hit('left'),R=hit('right');
+   if(L&&lst!=='L'){pv=Math.min(pv+1.35,11.5);lst='L';sfx(300,.03)}else if(R&&lst!=='R'){pv=Math.min(pv+1.35,11.5);lst='R';sfx(340,.03)}
+   pv=Math.max(0,pv-dt*5.5);px+=pv*dt;cv+=(cs*(.95+.1*Math.sin(t*3))-cv)*dt*1.5;cx+=cv*dt;
+   if(cx>=100&&ct==null)ct=t-(cx-100)/Math.max(cv,1);
+   if(px>=100&&pt==null)pt=t-(px-100)/Math.max(pv,.1);
+   if(pt==null&&t>30)pt=30+(100-px)/3;
+   if(pt!=null){if(ct==null)ct=t+(100-cx)/Math.max(cv,1);this.done=true;this.res={win:pt<ct,ps:pt,cs:ct}}},
+  draw(){bg('field');X.fillStyle='#4c9a3a';X.fillRect(0,250,960,40);for(let i=0;i<30;i++){spr(ROSTER[i%ROSTER.length],(i*37-t*20)%1000+10,232,34,false,.5)}
+   X.fillStyle='#c8553a';X.fillRect(0,290,960,250);X.strokeStyle='#fff';X.lineWidth=3;[300,390,480].forEach(y=>{X.beginPath();X.moveTo(0,y);X.lineTo(960,y);X.stroke()});
+   X.fillStyle='#fff';for(let i=0;i<12;i++){X.fillRect(860,300+i*15,10,8)}X.fillStyle='#3a2340';for(let i=0;i<12;i++)X.fillRect(870,307+i*15,10,8);
+   for(let m=0;m<=100;m+=25){const x=90+m/100*770;txt(m+' m',x,520,16)}
+   const cxp=90+Math.min(cx,100)/100*770,pxp=90+Math.min(px,100)/100*770;
+   spr(o.rival,cxp,345-Math.abs(Math.sin(cx*2))*8,86,true);spr(o.hero,pxp,435-Math.abs(Math.sin(px*2))*8,86,true);
+   txt(CH[o.hero].n,20,30,20,'#fff','left');bar(20,48,200,16,pv/11.5,'#ffd23a');txt(t.toFixed(1)+' s',940,30,22,'#fff','right')}}}};
+
+G.briques={n:'Casse-briques',hero:'pika',rival:'pohm',host:'rock',unit:'briques',
+ how:'Une aiguille monte et descend. Appuie sur A quand elle est tout en haut pour casser un maximum de briques. Trois essais !',
+ sim:d=>cpuB(d)+cpuB(d)+cpuB(d),
+ make(o){let tr=0,n=0,dir=1,ph='aim',an=0;const pt=[0,0,0],ct=[0,0,0];
+ return{done:false,update(dt){if(ph==='aim'){n+=dir*dt*2/(1.1-tr*.22);if(n>1){n=2-n;dir=-1}if(n<0){n=-n;dir=1}
+   if(hit('a')){pt[tr]=Math.round(Math.pow(n,1.6)*10);ct[tr]=cpuB(o.diff);ph='brk';an=0;bonk()}}
+   else{an+=dt;if(an>1.6){tr++;if(tr>=3){const a=pt[0]+pt[1]+pt[2],b=ct[0]+ct[1]+ct[2];this.done=true;this.res={win:a>=b,ps:a,cs:b}}else{ph='aim';n=0;dir=1}}}},
+  draw(){bg('mountain');X.fillStyle='#8a4a2a';X.fillRect(0,440,960,100);
+   const stack=(x,broke)=>{for(let i=0;i<10;i++){const y=420-i*16,b=i>=10-broke;const off=b?(an*60*(i%2?1:-1)):0;rr(x-70+off,y-(b?an*30:0),140,12,4,b?'#c9a06a88':'#d9a86a','#5a3218')}};
+   const cur=Math.min(tr,2),brkP=ph==='brk'?Math.min(pt[cur],Math.floor(an*14)):0,brkC=ph==='brk'?Math.min(ct[cur],Math.floor(an*14)):0;
+   stack(330,brkP);stack(680,brkC);
+   spr(o.hero,330,ph==='brk'?250+Math.min(an,.3)*300:220,96,true);spr(o.rival,680,ph==='brk'?250+Math.min(an,.3)*300:220,96);
+   rr(110,120,40,300,12,'#3a2340');const zg=X.createLinearGradient(0,120,0,420);zg.addColorStop(0,'#ffd23a');zg.addColorStop(1,'#5a9aff');rr(116,126,28,288,8,zg);
+   X.fillStyle='#fff';X.fillRect(104,414-n*288,52,6);
+   const sa=pt.reduce((a,b)=>a+b,0)-(ph==='brk'?pt[cur]-brkP:0),sb=ct.reduce((a,b)=>a+b,0)-(ph==='brk'?ct[cur]-brkC:0);
+   txt(CH[o.hero].n+' : '+sa,330,60,30);txt(CH[o.rival].n+' : '+sb,680,60,30);txt('Essai '+(cur+1)+' / 3',480,30,22)}}}};
+
+G.poids={n:'Haltérophilie',hero:'pika',rival:'pohmotte',host:'rock',unit:'pts',
+ how:'1. Martèle A pour soulever la barre (4 s). 2. Garde l\'équilibre avec ◀ ▶ pendant 5 s sans la faire tomber.',
+ sim:d=>clamp(Math.round(rnd(58,88)*d),25,100),
+ make(o){let ph='lift',t=0,pr=0,h=0,b=0,bv=0,bt=0,fail=false;const cs=clamp(Math.round(rnd(58,88)*o.diff),25,100);
+ return{done:false,update(dt){t+=dt;if(ph==='lift'){if(hit('a')){pr++;sfx(200+pr*12,.03)}h=Math.min(1,pr/34);if(t>4){ph=h<.3?'end':'bal';t=0}}
+   else if(ph==='bal'){bv+=rnd(-1,1)*dt*9+b*dt*2.2;if(held('left'))bv-=dt*6;if(held('right'))bv+=dt*6;bv*=.985;b+=bv*dt;bt=t;if(Math.abs(b)>1){fail=true;ph='end';bonk()}if(t>5)ph='end'}
+   if(ph==='end'){const ps=Math.round(h*60)+Math.round(40*Math.min(bt,5)/5);this.done=true;this.res={win:ps>=cs,ps,cs}}},
+  draw(){bg('indoora');X.fillStyle='#3a2a6a';X.fillRect(0,440,960,100);
+   const lift=(x,k,hh,tilt,fl)=>{spr(k,x,400,110,fl);const y=410-hh*190;X.save();X.translate(x,y);X.rotate(tilt*.5);X.fillStyle='#555';X.fillRect(-120,-5,240,10);X.fillStyle='#222';X.fillRect(-130,-30,22,60);X.fillRect(108,-30,22,60);X.restore()};
+   lift(320,o.hero,h,ph==='lift'?0:b,true);const ch=Math.min(1,(ph==='lift'?t/4:1)*cs/80);lift(680,o.rival,ch,Math.sin(IT*3)*.1,false);
+   if(ph==='lift'){txt('MARTÈLE A !',480,60,34,'#ffd23a');bar(220,90,200,18,h,'#ffd23a');txt((4-t).toFixed(1)+' s',480,100,22)}
+   else{txt('ÉQUILIBRE ◀ ▶',480,60,34,'#ffd23a');rr(230,90,180,20,10,'#3a2340');X.fillStyle=Math.abs(b)>.7?'#ff5a3c':'#7dff9a';X.fillRect(320+b*85-6,92,12,16);txt(Math.max(0,5-t).toFixed(1)+' s',480,100,22)}
+   txt(CH[o.rival].n,680,140,22)}}}};
+
+G.escalade={n:'Grimpette',hero:'pika',rival:'pachi',host:'rock',low:true,unit:'s',
+ how:'Martèle ▲ (ou A) pour grimper. Change de colonne avec ◀ ▶ pour éviter les cailloux qui tombent. Atteins le drapeau en haut !',
+ sim:d=>60/(4.6*d*rnd(.85,1.15))+rnd(0,2),
+ make(o){const TOP=60,cs=4.6*o.diff;let py=0,col=1,stun=0,rocks=[],rt=1,cy=0,cp=0,t=0,pt=null,ct=null;
+ return{done:false,update(dt){t+=dt;if(stun>0)stun-=dt;else{if(hit('up')||hit('a')){py=Math.min(TOP,py+.65);sfx(500,.02)}if(hit('left'))col=Math.max(0,col-1);if(hit('right'))col=Math.min(2,col+1)}
+   rt-=dt;if(rt<=0){rt=rnd(.6,1.2);rocks.push({c:ri(3),y:py+14})}
+   for(const r of rocks){r.y-=9*dt;if(!r.h&&r.c===col&&r.y<=py+1.2&&r.y>=py-.6){r.h=1;stun=1;py=Math.max(0,py-2);bonk()}}rocks=rocks.filter(r=>!r.h&&r.y>py-6);
+   if(cp>0)cp-=dt;else{cy+=cs*dt;if(Math.random()<dt*.25)cp=.8}
+   if(cy>=TOP&&ct==null)ct=t;if(py>=TOP&&pt==null)pt=t;if(pt==null&&t>40)pt=40+(TOP-py)/3;
+   if(pt!=null){if(ct==null)ct=t+(TOP-cy)/cs;this.done=true;this.res={win:pt<ct,ps:pt,cs:ct}}},
+  draw(){bg('mountain');const sy=w=>470-(w-py)*28;
+   X.fillStyle='#8a6a5a';X.fillRect(120,0,330,540);for(let m=Math.floor(py-3);m<py+20;m++){if(m<0)continue;for(let c=0;c<3;c++){X.fillStyle='#5a3e30';X.beginPath();X.arc(175+c*110+(m%2)*14,sy(m),6,0,7);X.fill()}}
+   if(sy(TOP)>-20){X.fillStyle='#fff';X.fillRect(285,sy(TOP)-40,4,40);X.fillStyle='#ff5a3c';X.fillRect(289,sy(TOP)-40,30,18)}
+   for(const r of rocks){const y=sy(r.y);X.fillStyle='#ff5a3c55';X.fillRect(130+r.c*110,0,110,30);X.fillStyle='#6a6a6a';X.beginPath();X.arc(185+r.c*110,y,20,0,7);X.fill()}
+   spr(o.hero,185+col*110,sy(py),80,false,stun>0&&Math.floor(t*12)%2?.4:1);if(stun>0)txt('Aïe !',185+col*110,sy(py)-50,22,'#ff5a3c');
+   rr(640,40,60,460,20,'#3a2340');rr(646,46,48,448,16,'#8a6a5a');spr(o.rival,670,480-Math.min(cy,TOP)/TOP*430,56);txt(CH[o.rival].n,670,24,18);
+   txt(Math.floor(py)+' / '+TOP+' m',800,200,26);txt(t.toFixed(1)+' s',800,250,22)}}}};
+
+G.vol={n:'Anneaux du Ciel',hero:'emolga',rival:'dedenne',host:'rock',unit:'anneaux',
+ how:'Maintiens A (ou ▲) pour monter, relâche pour descendre. Passe dans un maximum d\'anneaux en 30 secondes !',
+ sim:d=>Math.round(31*Math.min(.9,.58*d)*rnd(.85,1.15)),
+ make(o){let y=270,vy=0,t=0,rings=[],rt=.5,ps=0,cs=0;const T=30,p=Math.min(.9,.58*o.diff);
+ return{done:false,update(dt){t+=dt;const up=held('a')||held('up');vy+=(up?-900:700)*dt;vy=clamp(vy,-380,420);y+=vy*dt;if(y<50){y=50;vy=0}if(y>500){y=500;vy=0}
+   rt-=dt;if(rt<=0&&t<T-1.5){rt=.95;rings.push({x:1000,y:rnd(90,460),cpu:Math.random()<p})}
+   for(const r of rings){r.x-=280*dt;if(!r.g&&r.x<215){r.g=Math.abs(r.y-y)<42?1:-1;if(r.g>0){ps++;ding()}if(r.cpu)cs++}}rings=rings.filter(r=>r.x>-60);
+   if(t>=T){this.done=true;this.res={win:ps>=cs,ps,cs}}},
+  draw(){bg('sky');for(let i=0;i<8;i++){const x=((i*170-t*60)%1100+1100)%1100-100;X.fillStyle='#fff9';X.beginPath();X.ellipse(x,80+(i%3)*150,70,24,0,0,7);X.fill()}
+   for(const r of rings){X.lineWidth=10;X.strokeStyle=r.g>0?'#7dff9a':r.g<0?'#ff5a3c88':'#ffd23a';X.beginPath();X.ellipse(r.x,r.y,16,46,0,0,7);X.stroke()}
+   spr(o.hero,200,y,84,true);spr(o.rival,880,60,50);txt(cs,880,104,26);txt(CH[o.hero].n+' : '+ps,20,30,26,'#fff','left');txt(Math.max(0,T-t).toFixed(0)+' s',480,30,26)}}}};
+
+G.surf={n:'Pika Surf',hero:'pika',rival:'raichuA',host:'rock',unit:'pts',
+ how:'Pika Surf glisse sur l\'eau. Change de couloir avec ◀ ▶. Les étoiles donnent 1 point, les rochers en retirent 2. 30 secondes !',
+ sim:d=>Math.max(0,Math.round(33*Math.min(.92,.62*d)*rnd(.85,1.15))-2*ri(3)),
+ make(o){const T=30,LX=[300,390,480,570,660];let l=2,t=0,obs=[],st=.4,ps=0,cs=0,inv=0,sp=300;
+ return{done:false,update(dt){t+=dt;sp=300+t*6;if(hit('left'))l=Math.max(0,l-1);if(hit('right'))l=Math.min(4,l+1);if(inv>0)inv-=dt;
+   st-=dt;if(st<=0&&t<T-1.5){st=.55;const rock=Math.random()<.4;obs.push({l:ri(5),y:-30,rock});if(rock){if(Math.random()<.2/o.diff)cs=Math.max(0,cs-2)}else if(Math.random()<Math.min(.92,.62*o.diff))cs++}
+   for(const b of obs){b.y+=sp*dt;if(!b.h&&b.l===l&&Math.abs(b.y-440)<30){if(b.rock){if(inv<=0){b.h=1;ps=Math.max(0,ps-2);inv=1;bonk()}}else{b.h=1;ps++;ding()}}}obs=obs.filter(b=>b.y<580&&!(b.h&&!b.rock));
+   if(t>=T){this.done=true;this.res={win:ps>=cs,ps,cs}}},
+  draw(){bg('water');X.fillStyle='#ffffff22';for(let i=0;i<14;i++){const y=((i*60+t*sp)%600)-30;X.fillRect(250,y,460,4)}X.fillStyle='#f3d98a';X.fillRect(0,0,240,540);X.fillRect(720,0,240,540);
+   for(const b of obs){if(b.h&&b.rock)continue;if(b.rock){X.fillStyle='#6a6a6a';X.beginPath();X.arc(LX[b.l],b.y,24,0,7);X.fill()}else itm('STARPIECE',LX[b.l],b.y,60)}
+   X.fillStyle='#ff5a3c';X.beginPath();X.ellipse(LX[l],470,30,12,0,0,7);X.fill();spr(o.hero,LX[l],440,80,false,inv>0&&Math.floor(t*12)%2?.4:1);
+   spr(o.rival,840,120,96);txt(CH[o.rival].n,840,190,18,'#fff');txt(cs,840,225,32);txt(CH[o.hero].n,120,190,18);txt(ps,120,225,32);txt(Math.max(0,T-t).toFixed(0)+' s',480,30,26)}}}};
+
+G.laby={n:'Labyrinthe',hero:'pichu',rival:'togede',host:'rock',low:true,unit:'s',
+ how:'Pichu doit trouver la sortie (le drapeau en bas à droite) avant Togedemaru. Déplace-toi avec les flèches.',
+ sim:d=>rnd(18,34)/d,
+ make(o){const W=17,H=9,CS=50,OX=55,OY=65;const cells=[];for(let i=0;i<W*H;i++)cells.push([1,1,1,1]);const vis=new Uint8Array(W*H),stk=[0];vis[0]=1;const D=[[0,-1],[1,0],[0,1],[-1,0]];
+  while(stk.length){const c=stk[stk.length-1],cx=c%W,cy=(c/W)|0;const nb=[];D.forEach(([dx,dy],d)=>{const nx=cx+dx,ny=cy+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H&&!vis[ny*W+nx])nb.push([d,ny*W+nx])});if(!nb.length){stk.pop();continue}const [d,n]=nb[ri(nb.length)];cells[c][d]=0;cells[n][(d+2)%4]=0;vis[n]=1;stk.push(n)}
+  const goal=W*H-1,prev=new Int32Array(W*H).fill(-1),q=[0];prev[0]=0;while(q.length){const c=q.shift();if(c===goal)break;const cx=c%W,cy=(c/W)|0;D.forEach(([dx,dy],d)=>{if(cells[c][d])return;const n=(cy+dy)*W+cx+dx;if(prev[n]<0){prev[n]=c;q.push(n)}})}
+  const path=[];for(let c=goal;c!==0;c=prev[c])path.unshift(c);path.unshift(0);const spd=2.3*o.diff,delay=1.2,ct=delay+path.length/spd;
+  let p=0,mv=0,t=0,pt=null;
+ return{done:false,update(dt){t+=dt;mv-=dt;if(mv<=0){const ks=['up','right','down','left'];for(let d=0;d<4;d++)if(held(ks[d])&&!cells[p][d]){const cx=p%W,cy=(p/W)|0;p=(cy+D[d][1])*W+cx+D[d][0];mv=.12;sfx(420,.02);break}}
+   if(p===goal&&pt==null)pt=t;if(pt==null&&t>90)pt=95;if(pt!=null){this.done=true;this.res={win:pt<ct,ps:pt,cs:ct}}},
+  draw(){bg('forest');X.fillStyle='#bfe3a0';X.fillRect(OX,OY,W*CS,H*CS);X.strokeStyle='#1e4a1c';X.lineWidth=8;X.lineCap='round';X.beginPath();
+   cells.forEach((w,c)=>{const x=OX+(c%W)*CS,y=OY+((c/W)|0)*CS;if(w[0]){X.moveTo(x,y);X.lineTo(x+CS,y)}if(w[1]){X.moveTo(x+CS,y);X.lineTo(x+CS,y+CS)}if(w[2]){X.moveTo(x,y+CS);X.lineTo(x+CS,y+CS)}if(w[3]){X.moveTo(x,y);X.lineTo(x,y+CS)}});X.stroke();
+   const cen=c=>[OX+(c%W)*CS+CS/2,OY+((c/W)|0)*CS+CS/2];const [gx,gy]=cen(goal);X.fillStyle='#ff5a3c';X.fillRect(gx-2,gy-18,4,30);X.fillRect(gx+2,gy-18,16,10);
+   const k=clamp((t-delay)*spd,0,path.length-1),i=Math.floor(k),f=k-i,a=cen(path[i]),b=cen(path[Math.min(i+1,path.length-1)]);spr(o.rival,a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,46,false,.85);
+   const [px,py]=cen(p);spr(o.hero,px,py,46,false,1,pdir());txt(t.toFixed(1)+' s',480,30,24)}}}};
+
+G.duo={n:'Énigme du Duo',hero:'posi',hero2:'nega',rival:null,host:'rock',unit:'énigmes',solo:true,
+ how:'Posipi (à gauche) et Négapi (à droite) bougent en même temps avec les flèches. Amène-les tous les deux sur leur étoile ! À partir de l\'énigme 2, Négapi bouge en miroir (◀ et ▶ inversés). A : recommencer l\'énigme. 3 énigmes en 90 s.',
+ make(o){const N=7,CS=52,G1=[90,110],G2=[510,110],D={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+  function gen(mir){for(let tries=0;tries<500;tries++){const A=[],B=[];for(let i=0;i<N*N;i++){A.push(Math.random()<.24);B.push(Math.random()<.24)}
+   const fr=g=>{const f=[];g.forEach((w,i)=>{if(!w)f.push(i)});return f};const fa=fr(A),fb=fr(B);const sa=fa[ri(fa.length)],ga=fa[ri(fa.length)],sb=fb[ri(fb.length)],gb=fb[ri(fb.length)];if(sa===ga||sb===gb)continue;
+   const mvf=(g,c,dx,dy)=>{const x=c%N+dx,y=((c/N)|0)+dy;if(x<0||y<0||x>=N||y>=N||g[y*N+x])return c;return y*N+x};
+   const dist=new Map(),q=[[sa,sb]];dist.set(sa*100+sb,0);let ok=-1;while(q.length){const [a,b]=q.shift(),dd=dist.get(a*100+b);if(a===ga&&b===gb){ok=dd;break}for(const k in D){const [dx,dy]=D[k];const na=mvf(A,a,dx,dy),nb=mvf(B,b,mir?-dx:dx,dy),key=na*100+nb;if(!dist.has(key)){dist.set(key,dd+1);q.push([na,nb])}}}
+   if(ok>=6&&ok<=16)return{A,B,sa,sb,ga,gb,mvf,best:ok}}return gen(mir)}
+  let lv=0,pz=gen(false),a=pz.sa,b=pz.sb,t=0,flash=0;const T=90;
+ return{done:false,update(dt){t+=dt;if(flash>0)flash-=dt;const mir=lv>0;
+   for(const k in D)if(hit(k)){const [dx,dy]=D[k];a=pz.mvf(pz.A,a,dx,dy);b=pz.mvf(pz.B,b,mir?-dx:dx,dy);tick()}
+   if(hit('a')||hit('r')){a=pz.sa;b=pz.sb}
+   if(a===pz.ga&&b===pz.gb){ding();lv++;flash=1;if(lv>=3){this.done=true;this.res={win:true,ps:3,cs:3}}else{pz=gen(true);a=pz.sa;b=pz.sb}}
+   if(t>=T&&!this.done){this.done=true;this.res={win:false,ps:lv,cs:3}}},
+  draw(){bg('pokecenter');const grid=(g,off,pos,goal,k)=>{rr(off[0]-8,off[1]-8,N*CS+16,N*CS+16,14,'#3a2340');for(let i=0;i<N*N;i++){const x=off[0]+(i%N)*CS,y=off[1]+((i/N)|0)*CS;rr(x+2,y+2,CS-4,CS-4,6,g[i]?'#6a5a7a':'#fff8e7')}
+    const gx=off[0]+(goal%N)*CS+CS/2,gy=off[1]+((goal/N)|0)*CS+CS/2;txt('★',gx,gy,40,'#ffd23a');spr(k,off[0]+(pos%N)*CS+CS/2,off[1]+((pos/N)|0)*CS+CS/2,50)};
+   grid(pz.A,G1,a,pz.ga,'posi');grid(pz.B,G2,b,pz.gb,'nega');txt('Énigme '+Math.min(lv+1,3)+' / 3'+(lv>0?'  (Négapi en miroir)':''),480,40,24);txt(Math.max(0,T-t).toFixed(0)+' s',480,80,22);if(flash>0)txt('Bravo !',480,300,60,'#ffd23a')}}}};
+
+const QB=[
+ ['Quel est le type de Pikachu ?','Électrik','Feu','Eau','Normal'],
+ ['Pikachu évolue en…','Raichu','Pichu','Pachirisu','Dedenne'],
+ ['Quel objet fait évoluer Pikachu ?','Pierre Foudre','Pierre Lune','Pierre Feu','Pierre Eau'],
+ ['Comment Pichu évolue-t-il en Pikachu ?','Avec beaucoup d\'amitié','Avec une Pierre Foudre','Au niveau 50','En l\'échangeant'],
+ ['Quels sont les types de Raichu d\'Alola ?','Électrik et Psy','Électrik et Fée','Électrik et Vol','Électrik seulement'],
+ ['Quels sont les types d\'Emolga ?','Électrik et Vol','Électrik et Fée','Vol et Normal','Électrik et Acier'],
+ ['Lequel a des joues rouges et un « + » ?','Posipi','Négapi','Pichu','Dedenne'],
+ ['Morpeko change de forme quand…','il a faim','il pleut','il dort','il gagne'],
+ ['Quels sont les types de Mimiqui ?','Spectre et Fée','Spectre et Ténèbres','Fée et Normal','Spectre seulement'],
+ ['Mimiqui se déguise en…','Pikachu','Évoli','Mew','Rondoudou'],
+ ['Pohm évolue en Pohmotte, puis en…','Pohmarmotte','Raichu','Morpeko','Pachirisu'],
+ ['Quels sont les types de Pohmarmotte ?','Électrik et Combat','Électrik et Acier','Combat seulement','Électrik et Normal'],
+ ['Quels sont les types de Dedenne ?','Électrik et Fée','Électrik et Plante','Électrik et Vol','Fée seulement'],
+ ['Quels sont les types de Togedemaru ?','Électrik et Acier','Électrik et Roche','Acier seulement','Électrik et Fée'],
+ ['Quel est le numéro de Pikachu dans le Pokédex national ?','25','1','151','52'],
+ ['Le type Électrik n\'a aucun effet sur le type…','Sol','Eau','Vol','Acier'],
+ ['Le type Électrik est super efficace contre…','Eau et Vol','Plante et Sol','Feu et Roche','Dragon et Glace'],
+ ['De quelle région vient Pohm ?','Paldea','Kanto','Alola','Hoenn'],
+ ['De quelle région vient Morpeko ?','Galar','Sinnoh','Johto','Kalos'],
+ ['De quelle région vient Pachirisu ?','Sinnoh','Unys','Kanto','Galar'],
+ ['De quelle région vient Dedenne ?','Kalos','Alola','Hoenn','Paldea'],
+ ['Dans quelle génération Pichu est-il apparu ?','2','1','3','4'],
+ ['Dans quels jeux trouve-t-on le Pokéathlon ?','Or HeartGold et Argent SoulSilver','Rouge et Bleu','Épée et Bouclier','X et Y'],
+ ['Quel est le talent habituel de Pikachu ?','Statik','Brasier','Torrent','Engrais'],
+ ['Quelle attaque paralyse sans faire de dégâts ?','Cage-Éclair','Tonnerre','Vive-Attaque','Queue de Fer'],
+ ['Raichu d\'Alola se déplace en flottant sur…','sa queue','un nuage','une planche','une bulle'],
+ ['Posipi et Négapi sont apparus dans quelle région ?','Hoenn','Kanto','Sinnoh','Kalos'],
+ ['Togedemaru évolue-t-il ?','Non','Oui, en Raichu','Oui, en Pohm','Oui, avec une pierre'],
+ ['Quel Pokémon est le compagnon de Sacha ?','Pikachu','Évoli','Salamèche','Rondoudou'],
+ ['Quel est le type de Pachirisu ?','Électrik','Normal','Plante','Électrik et Fée']
+];
+G.quiz={n:'Quiz Électrik',hero:'pika',rival:'morpeko',host:'phd',unit:'pts',
+ how:'Pikachu Scientifique pose 8 questions. Choisis avec ▲ ▼ puis A, ou les touches 1 à 4, ou clique. Bonne réponse : 1 point, et 1 point de plus si tu réponds juste avant ton adversaire.',
+ sim:d=>Math.round(8*Math.min(.9,.62*d)*rnd(.8,1.2))+ri(3),
+ make(o){const qs=shuf(QB).slice(0,8).map(q=>{const ch=shuf([1,2,3,4]);return{q:q[0],c:ch.map(i=>q[i]),ok:ch.indexOf(1)}});
+  let qi=0,t=0,sel=0,pa=null,paT=0,ca=null,caT=0,cpuT=rnd(2,7)/o.diff,cpuOk=Math.random()<Math.min(.9,.62*o.diff),rev=0,ps=0,cs=0;
+  const next=()=>{qi++;t=0;sel=0;pa=null;ca=null;rev=0;cpuT=rnd(2,7)/o.diff;cpuOk=Math.random()<Math.min(.9,.62*o.diff)};
+ return{done:false,update(dt){const q=qs[qi];if(rev>0){rev-=dt;if(rev<=0){if(qi>=7){this.done=true;this.res={win:ps>=cs,ps,cs}}else next()}return}
+   t+=dt;if(pa==null){if(hit('up')){sel=(sel+3)%4;tick()}if(hit('down')){sel=(sel+1)%4;tick()}let pick=null;['n1','n2','n3','n4'].forEach((k,i)=>{if(hit(k))pick=i});if(hit('a'))pick=sel;
+    for(const c of CLK){for(let i=0;i<4;i++)if(c.x>200&&c.x<900&&c.y>215+i*70&&c.y<275+i*70)pick=i}if(pick!=null){pa=pick;paT=t;sfx(700,.06)}}
+   if(ca==null&&t>=cpuT){ca=cpuOk?q.ok:(q.ok+1+ri(3))%4;caT=t}
+   if((pa!=null&&ca!=null)||t>10){const po=pa===q.ok,co=ca===q.ok;if(po){ps++;if(!co||paT<caT)ps++}if(co){cs++;if(!po||caT<paT)cs++}rev=1.8;po?ding():bonk()}},
+  draw(){bg('powerplant');X.fillStyle='#ffffff10';for(let i=0;i<20;i++)X.fillRect(i*50,0,2,540);const q=qs[qi];spr(o.host||'phd',110,110,150);
+   rr(200,40,700,150,18,'#fff8e7','#3a2340');X.fillStyle='#3a2340';X.font='700 24px "Trebuchet MS"';X.textAlign='left';X.textBaseline='top';
+   const words=q.q.split(' ');let line='',y=60;for(const w of words){if(X.measureText(line+w).width>660){X.fillText(line,220,y);line='';y+=32}line+=w+' '}X.fillText(line,220,y);
+   txt('Question '+(qi+1)+' / 8',550,170,18,'#3a2340','center',null);
+   for(let i=0;i<4;i++){const y=215+i*70,show=rev>0;let f='#fff';if(show&&i===q.ok)f='#7dff9a';else if(show&&i===pa)f='#ff9a8a';else if(pa==null&&i===sel)f='#ffe680';else if(i===pa)f='#ffe680';
+    rr(200,y,700,60,14,f,'#3a2340');txt((i+1)+'. '+q.c[i],220,y+30,22,'#3a2340','left',null);if(i===pa)spr(o.hero,875,y+30,52);if(ca===i&&(rev>0||pa!=null))spr(o.rival,830,y+30,52)}
+   if(ca!=null&&pa==null&&rev<=0)txt(CH[o.rival].n+' a répondu !',110,260,18,'#ffd23a');
+   bar(30,500,160,16,1-Math.min(t,10)/10,'#ffd23a');spr(o.hero,60,420,64,true);txt(ps,110,420,30);spr(o.rival,60,350,64,true);txt(cs,110,350,30)}}}};
+
+G.combat={n:'Ring Électrik',hero:'pika',rival:'mimiqui',host:'libre',unit:'PV',solo:false,
+ how:'À ton tour : appuie sur A quand le curseur est dans la zone verte pour frapper (plein centre : coup critique). Au tour de l\'adversaire : quand « ! » apparaît, appuie vite sur A ou ▼ pour esquiver. N\'appuie pas trop tôt !',
+ make(o){let hp=100,eh=100,disg=o.rival==='mimiqui',ph='atk',u=0,ud=1,zc=rnd(.3,.7),wt=0,win=.38/o.diff,tt=0,msg='',mt=0,shakeE=0,shakeP=0;
+  const say2=m=>{msg=m;mt=1.4};
+  const toDef=()=>{ph='def';tt=0;wt=rnd(.8,2)};
+ return{done:false,update(dt){if(mt>0)mt-=dt;if(shakeE>0)shakeE-=dt;if(shakeP>0)shakeP-=dt;
+   if(ph==='atk'){const w=eh<50?.12:.16;u+=ud*dt*(1.3+(100-eh)/120);if(u>1){u=2-u;ud=-1}if(u<0){u=-u;ud=1}
+    if(hit('a')){const d=Math.abs(u-zc);if(d<w/2){if(disg){disg=false;say2('Le déguisement de '+CH[o.rival].n+' encaisse le coup !');sfx(300,.2,'triangle')}else{const dm=d<w/6?26:18;eh=Math.max(0,eh-dm);shakeE=.4;say2(dm>20?'Coup critique !':'Touché !');bonk()}}else{say2('Raté…');sfx(150,.1)}ph='wait';tt=0}}
+   else if(ph==='wait'){tt+=dt;if(tt>.9){if(eh<=0){this.done=true;this.res={win:true,ps:hp,cs:0}}else toDef()}}
+   else if(ph==='def'){tt+=dt;const pr=hit('a')||hit('down');if(tt<wt){if(pr){hp=Math.max(0,hp-Math.round(16*o.diff));shakeP=.4;say2('Trop tôt !');bonk();ph='wait2';tt=0}}
+    else if(tt<wt+win){if(pr){say2('Esquivé !');ding();ph='wait2';tt=0}}else{hp=Math.max(0,hp-Math.round(16*o.diff));shakeP=.4;say2('Aïe !');bonk();ph='wait2';tt=0}}
+   else if(ph==='wait2'){tt+=dt;if(tt>.9){if(hp<=0){this.done=true;this.res={win:false,ps:0,cs:eh}}else{ph='atk';u=0;ud=1;zc=rnd(.3,.7)}}}},
+  draw(){bg('darkgym');X.fillStyle='#ffffff14';for(let i=0;i<8;i++){X.beginPath();X.moveTo(480,0);X.lineTo(i*140-40,540);X.lineTo(i*140+20,540);X.fill()}
+   X.fillStyle='#3a6ad0';X.beginPath();X.moveTo(80,420);X.lineTo(880,420);X.lineTo(960,540);X.lineTo(0,540);X.fill();X.strokeStyle='#ff5a3c';X.lineWidth=5;[300,340,380].forEach(y=>{X.beginPath();X.moveTo(80,y);X.lineTo(880,y);X.stroke()});
+   spr('libre',480,130,110);spr(o.hero,280+(shakeP>0?Math.sin(IT*60)*6:0),360,140,true);spr(o.rival,680+(shakeE>0?Math.sin(IT*60)*6:0),360,140,false,disg?1:.95);
+   txt(CH[o.hero].n,170,40,22,'#fff','left');bar(170,60,250,20,hp/100,'#7dff9a');txt(CH[o.rival].n+(disg?' (déguisé)':''),790,40,22,'#fff','right');bar(540,60,250,20,eh/100,'#ff9a5a');
+   if(ph==='atk'){rr(180,470,600,30,15,'#3a2340');const w=eh<50?.12:.16;X.fillStyle='#7dff9a';X.fillRect(186+(zc-w/2)*588,474,w*588,22);X.fillStyle='#ffd23a';X.fillRect(186+(zc-w/12)*588,474,w/6*588,22);X.fillStyle='#fff';X.fillRect(180+u*588,464,12,42);txt('À toi : A dans la zone verte !',480,445,22)}
+   if(ph==='def'){txt('Attention…',480,445,22);if(tt>=wt)txt('!',680,230,110,'#ff5a3c')}
+   if(mt>0)txt(msg,480,215,30,'#ffd23a')}}}};
+
+/* ---------- mini-jeux de fête (Pokéathlon, Mario Party, Pokémon Friends) ---------- */
+const d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function moveHeld(p,sp,dt,x0=60,x1=900,y0=90,y1=510){if(held('left'))p.x-=sp*dt;if(held('right'))p.x+=sp*dt;if(held('up'))p.y-=sp*dt;if(held('down'))p.y+=sp*dt;p.x=clamp(p.x,x0,x1);p.y=clamp(p.y,y0,y1)}
+function field(c1='#5fbf4a',c2='#4aa83a'){X.fillStyle=c1;X.fillRect(0,0,960,540);X.fillStyle=c2;for(let i=0;i<960;i+=80)X.fillRect(i,0,40,540)}
+function hud(o,ps,cs,t,T){txt(CH[o.hero].n+' : '+ps,20,30,24,'#fff','left');if(o.rival)txt(CH[o.rival].n+' : '+cs,940,30,24,'#fff','right');if(T)txt(Math.max(0,T-t).toFixed(0)+' s',480,30,26)}
+
+G.haies={n:'Course de haies',src:'Pokéathlon',hero:'pika',rival:'dedenne',host:'rock',low:true,unit:'s',
+ how:'Alterne ◀ ▶ pour courir et appuie sur A pour sauter les haies. Une haie touchée te fait trébucher !',
+ sim:d=>100/(7.4*d*rnd(.9,1.1))+.8,
+ make(o){let x=0,v=0,l='',air=0,st=0,t=0,pt=null;const H=[];for(let m=12;m<95;m+=11)H.push({m});const ct=100/(7.4*o.diff*rnd(.95,1.05))+.8;
+ return{done:false,update(dt){t+=dt;if(st>0){st-=dt;v=0}else{if(hit('left')&&l!=='L'){v=Math.min(v+1.2,10);l='L'}else if(hit('right')&&l!=='R'){v=Math.min(v+1.2,10);l='R'}if(hit('a')&&air<=0){air=.55;sfx(600,.06)}}
+   air-=dt;v=Math.max(0,v-dt*4.5);x+=v*dt;for(const h of H){if(!h.h&&x>h.m-.4&&x<h.m+.5){h.h=1;if(air<=0){st=.6;h.k=1;bonk()}}}
+   if(x>=100&&pt==null)pt=t;if(pt==null&&t>35)pt=40;if(pt!=null){this.done=true;this.res={win:pt<ct,ps:pt,cs:ct}}},
+  draw(){bg('field');X.fillStyle='#c8553a';X.fillRect(0,300,960,240);const cam=x,sx=m=>200+(m-cam)*60;
+   for(const h of H){const hx=sx(h.m);if(hx>-50&&hx<1000){X.fillStyle=h.k?'#ff5a3c':'#fff';X.fillRect(hx-4,385,8,50);X.fillRect(hx-22,380,44,9)}}
+   X.fillStyle='#fff';X.fillRect(sx(100),300,8,240);const jy=air>0?Math.sin((1-air/.55)*Math.PI)*95:0;spr(o.hero,200,405-jy,80,true,st>0?.5:1);
+   bar(250,60,460,14,x/100,'#ffd23a');bar(250,84,460,14,Math.min(1,t/ct),'#9ad0ff');txt(CH[o.hero].n,240,67,16,'#fff','right');txt(CH[o.rival].n,240,91,16,'#fff','right');txt(t.toFixed(1)+' s',940,30,22,'#fff','right')}}}};
+
+G.fanions={n:'Chasse aux fanions',src:'Pokéathlon',hero:'pika',rival:'togede',host:'rock',unit:'fanions',
+ how:'Déplace-toi avec les flèches et attrape les fanions avant ton adversaire. 30 secondes !',
+ sim:d=>Math.round(rnd(8,13)*d),
+ make(o){const p={x:280,y:300},c={x:680,y:300},F=[];let t=0,ps=0,cs=0;const sp=()=>({x:rnd(90,870),y:rnd(120,490)});F.push(sp(),sp(),sp());const cs0=150*o.diff;
+ return{done:false,update(dt){t+=dt;moveHeld(p,270,dt);let tg=F[0];for(const f of F)if(d2(c,f)<d2(c,tg))tg=f;const dx=tg.x-c.x,dy=tg.y-c.y,dd=Math.hypot(dx,dy)||1;c.x+=dx/dd*cs0*dt;c.y+=dy/dd*cs0*dt;
+   F.forEach((f,i)=>{if(d2(p,f)<38){ps++;ding();F[i]=sp()}else if(d2(c,f)<38){cs++;sfx(220,.08);F[i]=sp()}});if(t>=30){this.done=true;this.res={win:ps>=cs,ps,cs}}},
+  draw(){bg('field');for(const f of F){X.fillStyle='#fff';X.fillRect(f.x-2,f.y-30,4,34);X.fillStyle='#ff5a3c';X.beginPath();X.moveTo(f.x+2,f.y-30);X.lineTo(f.x+30,f.y-22);X.lineTo(f.x+2,f.y-14);X.fill()}spr(o.rival,c.x,c.y,64);spr(o.hero,p.x,p.y,64,false,1,pdir());hud(o,ps,cs,t,30)}}}};
+
+G.neige={n:'Bataille de boules de neige',src:'Pokéathlon',hero:'pika',rival:'pohm',host:'rock',unit:'touches',
+ how:'Ton adversaire surgit derrière un des trois murs de neige. Vise avec ◀ ▶ et lance avec A. Attention : ne touche pas Pikachu Scientifique !',
+ sim:d=>Math.round(rnd(9,15)*d),
+ make(o){let t=0,ps=0,cs=0,aim=1,pop=null,pt=.8,balls=[],ct=1;
+ return{done:false,update(dt){t+=dt;if(hit('left'))aim=Math.max(0,aim-1);if(hit('right'))aim=Math.min(2,aim+1);if(hit('a')&&balls.length<2){balls.push({w:aim,k:0});sfx(500,.05)}
+   pt-=dt;if(pt<=0){if(pop){pop=null;pt=rnd(.3,.7)}else{pop={w:ri(3),who:Math.random()<.2?'phd':o.rival};pt=rnd(.7,1.1)}}
+   for(const b of balls){b.k+=dt/.35;if(b.k>=1&&!b.d){b.d=1;if(pop&&pop.w===b.w&&!pop.h){pop.h=1;if(pop.who==='phd'){ps=Math.max(0,ps-1);bonk()}else{ps++;ding()}}}}balls=balls.filter(b=>!b.d);
+   ct-=dt;if(ct<=0){ct=rnd(1.4,2.4)/o.diff;cs++}if(t>=30){this.done=true;this.res={win:ps>=cs,ps,cs}}},
+  draw(){bg('snow');X.fillStyle='#fff';X.fillRect(0,330,960,210);const WX=[200,480,760];
+   if(pop&&!pop.h)spr(pop.who,WX[pop.w],250,80);WX.forEach((x,i)=>{rr(x-90,260,180,90,30,'#f8fdff','#a9c8e0')});
+   for(const b of balls){const x=480+(WX[b.w]-480)*b.k,y=500-b.k*230;itm('SNOWBALL',x,y,(14-b.k*6)*3.4)}
+   X.strokeStyle='#ffd23a';X.lineWidth=4;X.beginPath();X.arc(WX[aim],250,60,0,7);X.stroke();spr(o.hero,480,470,90,false);hud(o,ps,cs,t,30)}}}};
+
+G.disque={n:'Attrape-disques',src:'Pokéathlon',hero:'pika',rival:'morpeko',host:'rock',unit:'disques',
+ how:'Des disques volent dans le stade. Regarde leur ombre au sol et place-toi dessous avec ◀ ▶ pour les attraper. 15 disques !',
+ sim:d=>Math.round(15*Math.min(.92,.6*d)*rnd(.85,1.15)),
+ make(o){let x=480,t=0,n=0,ps=0,cs=0,dsk=null,gap=.6;
+ return{done:false,update(dt){t+=dt;if(held('left'))x-=420*dt;if(held('right'))x+=420*dt;x=clamp(x,60,900);
+   if(!dsk){gap-=dt;if(gap<=0&&n<15){dsk={x0:rnd(60,900),x1:rnd(80,880),k:0,T:rnd(1.3,1.9)};n++}}
+   else{dsk.k+=dt/dsk.T;if(dsk.k>=1){if(Math.abs(x-dsk.x1)<48){ps++;ding()}else bonk();if(Math.random()<Math.min(.92,.6*o.diff))cs++;dsk=null;gap=.4}}
+   if(n>=15&&!dsk){this.done=true;this.res={win:ps>=cs,ps,cs}}},
+  draw(){bg('beach');X.fillStyle='#5fbf4a';X.fillRect(0,360,960,180);
+   if(dsk){const dx=dsk.x0+(dsk.x1-dsk.x0)*dsk.k,dy=440-Math.sin(dsk.k*Math.PI)*320;X.fillStyle='#0004';X.beginPath();X.ellipse(dsk.x1,470,30*(.4+dsk.k*.6),8,0,0,7);X.fill();X.fillStyle='#ff5a3c';X.beginPath();X.ellipse(dx,dy,26,9,0,0,7);X.fill()}
+   spr(o.hero,x,430,84);txt('Disque '+n+' / 15',480,60,22);hud(o,ps,cs)}}}};
+
+G.lampe={n:'Saut des lampions',src:'Pokéathlon',hero:'pika',rival:'pachi',host:'rock',unit:'pts',
+ how:'Tu rebondis sur un trampoline. Appuie sur A juste au moment où tu touches la toile pour sauter plus haut et atteindre les lampions. 10 rebonds !',
+ sim:d=>Math.round(rnd(70,120)*d),
+ make(o){let H=3,ph=0,n=0,ps=0,lastP=-9,t=0,fx='';const T=()=>.45+H*.05;
+ return{done:false,update(dt){t+=dt;if(hit('a'))lastP=t;ph+=dt;if(ph>=T()){const ok=t-lastP<.16;ph=0;n++;if(ok){H=Math.min(20,H*1.3+1);fx='Parfait !';ding()}else{H=Math.max(2,H*.75);fx='Raté…'}ps+=Math.round(H);
+   if(n>=10){const cs=G.lampe.sim(o.diff);this.done=true;this.res={win:ps>=cs,ps,cs}}}},
+  draw(){bg('cosmic');for(let i=0;i<6;i++){const y=470-(i+1)*3.2*20;X.fillStyle=H>=(i+1)*3.2?'#ffd23a':'#ffd23a44';X.beginPath();X.arc(700,y,16,0,7);X.fill();txt((i+1)*3+' m',740,y,14,'#fff','left')}
+   const y=440-Math.sin(Math.PI*ph/T())*H*20;X.fillStyle='#333';X.fillRect(380,450,200,10);X.fillStyle='#5a9aff';X.fillRect(380,446,200,6);spr(o.hero,480,y-30,80);
+   txt('Rebond '+n+' / 10 · '+ps+' pts',480,40,24);txt(fx,480,90,26,'#ffd23a')}}}};
+
+G.sumo={n:'Sumo Électrik',src:'Pokéathlon',hero:'pika',rival:'pohmotte',host:'libre',unit:'manches',
+ how:'Pousse ton adversaire hors du cercle ! Flèches pour bouger, A pour une charge. Le premier à 2 manches gagne.',
+ sim:d=>ri(3),
+ make(o){const C0={x:480,y:300};let R=210;let p,c,t=0,ps=0,cs=0,pause=0,cd=0,ccd=0;
+  const reset=()=>{p={x:380,y:300,vx:0,vy:0};c={x:580,y:300,vx:0,vy:0};t=0;pause=1;R=210};reset();
+ return{done:false,update(dt){if(pause>0){pause-=dt;return}t+=dt;cd-=dt;ccd-=dt;R=Math.max(120,210-t*4);const ac=650,ca=ac*1.05*o.diff;if(held('left'))p.vx-=ac*dt;if(held('right'))p.vx+=ac*dt;if(held('up'))p.vy-=ac*dt;if(held('down'))p.vy+=ac*dt;
+   if(hit('a')&&cd<=0){const dx=c.x-p.x,dy=c.y-p.y,dd=Math.hypot(dx,dy)||1;p.vx+=dx/dd*420;p.vy+=dy/dd*420;cd=1.4;sfx(300,.1)}
+   const pr=d2(p,C0)||1,cr=d2(c,C0);let tx=p.x-(p.x-C0.x)/pr*55,ty=p.y-(p.y-C0.y)/pr*55;if(cr>R*.72){tx=C0.x;ty=C0.y}const dx=tx-c.x,dy=ty-c.y,dd=Math.hypot(dx,dy)||1;c.vx+=dx/dd*ca*dt;c.vy+=dy/dd*ca*dt;
+   const pd=d2(p,c)||1;if(ccd<=0&&pd<170&&cr<R*.8&&Math.random()<dt*3.5*o.diff){c.vx+=(p.x-c.x)/pd*470;c.vy+=(p.y-c.y)/pd*470;ccd=1;sfx(220,.1)}
+   for(const b of [p,c]){b.vx*=Math.pow(.2,dt);b.vy*=Math.pow(.2,dt);b.x+=b.vx*dt;b.y+=b.vy*dt}
+   const dd2=d2(p,c);if(dd2<70){const nx=(c.x-p.x)/dd2,ny=(c.y-p.y)/dd2,rv=(p.vx-c.vx)*nx+(p.vy-c.vy)*ny;if(rv>0){const m=1.35;p.vx-=rv*nx*(2*m/(1+m));p.vy-=rv*ny*(2*m/(1+m));c.vx+=rv*nx*(2/(1+m));c.vy+=rv*ny*(2/(1+m));bonk()}const ov=(70-dd2)/2;p.x-=nx*ov;p.y-=ny*ov;c.x+=nx*ov;c.y+=ny*ov}
+   const po=d2(p,C0)>R,co=d2(c,C0)>R;if(po||co||t>25){if(co&&!po)ps++;else if(po&&!co)cs++;else if(d2(p,C0)<d2(c,C0))ps++;else cs++;if(ps>=2||cs>=2){this.done=true;this.res={win:ps>cs,ps,cs}}else reset()}},
+  draw(){bg('deserty');X.fillStyle='#c89a5a';X.beginPath();X.arc(480,300,R+14,0,7);X.fill();X.fillStyle='#f6e2b0';X.beginPath();X.arc(480,300,R,0,7);X.fill();X.strokeStyle='#8a5a2a';X.lineWidth=6;X.stroke();
+   spr(o.rival,c.x,c.y,80);spr(o.hero,p.x,p.y,80);spr('libre',80,90,80);txt('Manches '+ps+' - '+cs,480,40,26);if(pause>0)txt('Prêts ?',480,300,50,'#ffd23a')}}}};
+
+G.corde={n:'Corde à sauter',src:'Mario Party',hero:'pika',rival:'pachi',host:'rock',unit:'sauts',
+ how:'Posipi et Négapi font tourner la corde. Appuie sur A pour sauter quand elle passe sous tes pieds. Elle accélère !',
+ sim:d=>Math.round(rnd(8,26)*d),
+ make(o){let a=0,sp=2.6,air=0,ps=0,lst=a,t=0;const cs=Math.round(rnd(8,26)*o.diff);let cAlive=true,fail=false;
+ return{done:false,update(dt){t+=dt;if(hit('a')&&air<=0){air=.42;sfx(600,.05)}air-=dt;a+=sp*dt;
+   if(Math.floor((a-Math.PI)/(2*Math.PI))!==Math.floor((lst-Math.PI)/(2*Math.PI))){if(air>0){ps++;tick()}else{fail=true;bonk()}sp+=.12}lst=a;if(ps>=cs)cAlive=false;
+   if(fail||ps>=40){this.done=true;this.res={win:ps>cs,ps,cs}}},
+  draw(){bg('field');X.fillStyle='#8ac060';X.fillRect(0,420,960,120);spr('posi',200,400,70);spr('nega',760,400,70,true);
+   const y=380-Math.cos(a)*230,front=Math.sin(a)<0;const rope=()=>{X.strokeStyle='#c2361c';X.lineWidth=6;X.beginPath();X.moveTo(220,380);X.quadraticCurveTo(480,y*2-380,740,380);X.stroke()};if(!front)rope();
+   const jy=air>0?Math.sin((1-air/.42)*Math.PI)*80:0;spr(o.hero,430,400-jy,80);spr(o.rival,540,400-(cAlive&&Math.cos(a)<-.7?30:0),80,false,cAlive?1:.35);if(front)rope();
+   txt('Sauts : '+ps,480,50,30);txt(CH[o.rival].n+(cAlive?' saute encore':' est tombé !'),480,90,20)}}}};
+
+G.memoire={n:'Mémoire des Pika-clones',src:'Mario Party',hero:'pika',rival:'morpeko',host:'phd',unit:'paires',
+ how:'Retourne deux cartes avec les flèches et A (ou clique). Une paire trouvée te fait rejouer. Morpeko joue entre tes tours !',
+ sim:d=>Math.round(rnd(2,5)*d),
+ make(o){const ks=shuf(ROSTER).slice(0,8),cards=shuf([...ks,...ks]).map(k=>({k,up:0,got:0}));let cur=0,sel=[],turn='p',wait=0,ps=0,cs=0;const mem=new Map();
+  const seen=i=>{if(Math.random()<Math.min(.85,.55*o.diff))mem.set(i,cards[i].k)};
+  const flip=i=>{if(cards[i].up||cards[i].got)return false;cards[i].up=1;seen(i);sel.push(i);tick();return true};
+  const resolve=()=>{const [a,b]=sel;sel=[];if(cards[a].k===cards[b].k){cards[a].got=cards[b].got=turn;turn==='p'?ps++:cs++;ding();mem.delete(a);mem.delete(b)}else{cards[a].up=cards[b].up=0;turn=turn==='p'?'c':'p'}};
+  const cpuPick=()=>{const open=cards.map((c,i)=>i).filter(i=>!cards[i].up&&!cards[i].got);if(sel.length===1){const k=cards[sel[0]].k;for(const [i,kk] of mem)if(kk===k&&i!==sel[0]&&open.includes(i))return i}
+   else{const by={};for(const [i,kk] of mem)if(open.includes(i)){if(by[kk]!=null)return by[kk];by[kk]=i}}const un=open.filter(i=>!mem.has(i));return (un.length?un:open)[ri((un.length?un:open).length)]};
+ return{done:false,update(dt){if(wait>0){wait-=dt;if(wait<=0&&sel.length===2)resolve();return}
+   if(cards.every(c=>c.got)){this.done=true;this.res={win:ps>=cs,ps,cs};return}
+   if(turn==='p'){if(hit('left'))cur=(cur+15)%16;if(hit('right'))cur=(cur+1)%16;if(hit('up'))cur=(cur+12)%16;if(hit('down'))cur=(cur+4)%16;let pick=hit('a')?cur:null;
+    for(const c of CLK){const i=Math.floor((c.x-250)/120),j=Math.floor((c.y-70)/115);if(i>=0&&i<4&&j>=0&&j<4)pick=j*4+i}
+    if(pick!=null&&flip(pick)&&sel.length===2)wait=.9}
+   else{if(flip(cpuPick())){if(sel.length===2)wait=.9;else wait=.5}}},
+  draw(){bg('forest');cards.forEach((c,i)=>{const x=250+(i%4)*120,y=70+Math.floor(i/4)*115;if(c.up||c.got){rr(x,y,105,100,12,c.got?(c.got==='p'?'#ffe680':'#9ad0ff'):'#fff','#3a2340');spr(c.k,x+52,y+50,56,false,1,'d',true)}else vft(14,x+52,y+50,100);if(i===cur&&turn==='p')rr(x-4,y-4,113,108,14,null,'#ffd23a')});
+   spr(o.hero,120,200,90);txt(ps,120,280,36);spr(o.rival,840,200,90);txt(cs,840,280,36);txt(turn==='p'?'À toi !':'Au tour de '+CH[o.rival].n,480,40,24)}}}};
+
+G.simon={n:'Pika dit !',src:'Mario Party',hero:'pika',rival:'posi',host:'rock',unit:'flèches',
+ how:'Pikachu Rockeur joue une suite de flèches. Répète-la dans l\'ordre ! Elle s\'allonge à chaque réussite.',
+ sim:d=>Math.round(rnd(4,9)*d),
+ make(o){const K=['left','up','down','right'],AR=['◀','▲','▼','▶'];let seq=[ri(4)],ph='show',i=0,tt=0,ps=0,fx=-1;const cs=Math.round(rnd(4,9)*o.diff);
+ return{done:false,update(dt){tt+=dt;if(ph==='show'){if(tt>.55){tt=0;i++;if(i>=seq.length){ph='in';i=0}else sfx(400+seq[i]*120,.15)}if(i===0&&tt<.02)sfx(400+seq[0]*120,.15)}
+   else if(ph==='in'){for(let k=0;k<4;k++)if(hit(K[k])){fx=k;tt=0;if(k===seq[i]){i++;sfx(400+k*120,.1);if(i>=seq.length){ps=seq.length;seq.push(ri(4));ph='ok';tt=0}}else{bonk();this.done=true;this.res={win:ps>cs,ps,cs}}}}
+   else if(ph==='ok'){if(tt>.7){ph='show';i=0;tt=0;if(ps>=15){this.done=true;this.res={win:ps>cs,ps,cs}}}}},
+  draw(){bg('champion');spr('rock',480,150,130);const pos=[[300,390],[480,320],[480,460],[660,390]];
+   pos.forEach(([x,y],k)=>{const lit=(ph==='show'&&seq[i]===k&&tt<.4)||(ph==='in'&&fx===k&&tt<.2);rr(x-50,y-40,100,80,16,lit?'#ffd23a':'#fff8e7','#3a2340');txt(AR[k],x,y,40,'#3a2340','center',null)});
+   txt(ph==='show'?'Regarde…':ph==='in'?'À toi ! ('+i+' / '+seq.length+')':'Bravo !',480,40,26);txt('Record de '+CH[o.rival].n+' : '+cs,480,520,18)}}}};
+
+G.baies={n:'Pluie de baies',src:'Mario Party',hero:'pika',rival:'dedenne',host:'rock',unit:'baies',
+ how:'Attrape les baies qui tombent avec ◀ ▶. Évite les Voltorbe : ils te font perdre 3 baies ! 30 secondes.',
+ sim:d=>Math.round(rnd(16,26)*d),
+ make(o){let x=480,t=0,ps=0,cs=0,it=[],st=.3;
+ return{done:false,update(dt){t+=dt;if(held('left'))x-=440*dt;if(held('right'))x+=440*dt;x=clamp(x,50,910);st-=dt;
+   if(st<=0&&t<28.5){st=rnd(.25,.5);const bomb=Math.random()<.18;it.push({x:rnd(40,920),y:-20,v:rnd(220,360),bomb,k:BERRIES[ri(6)]});if(!bomb&&Math.random()<Math.min(.8,.38*o.diff))cs++}
+   for(const b of it){b.y+=b.v*dt;if(!b.h&&b.y>420&&b.y<470&&Math.abs(b.x-x)<50){b.h=1;if(b.bomb){ps=Math.max(0,ps-3);bonk()}else{ps++;ding()}}}it=it.filter(b=>b.y<560&&!b.h);
+   if(t>=30){this.done=true;this.res={win:ps>=cs,ps,cs}}},
+  draw(){bg('forest');X.fillStyle='#4a9a3a';X.fillRect(0,470,960,70);for(const b of it){if(b.bomb){vft(0,b.x,b.y,48)}else itm(b.k,b.x,b.y,56)}
+   spr(o.hero,x,440,84);hud(o,ps,cs,t,30)}}}};
+
+G.taupe={n:'Cache-cache Mimiqui',src:'Mario Party',hero:'pika',rival:'mimiqui',host:'rock',unit:'pts',
+ how:'Mimiqui surgit d\'un des quatre trous. Tape la flèche du bon trou (◀ ▲ ▶ ▼). Si c\'est Pichu qui sort, ne tape pas ! 30 secondes.',
+ sim:d=>Math.round(rnd(12,20)*d),
+ make(o){const P=[[300,320],[480,200],[660,320],[480,440]],K=['left','up','right','down'];let t=0,ps=0,pop=null,pt=.6;const cs=Math.round(rnd(12,20)*o.diff);
+ return{done:false,update(dt){t+=dt;pt-=dt;if(pt<=0){if(pop){pop=null;pt=rnd(.15,.4)}else{pop={h:ri(4),who:Math.random()<.22?'pichu':'mimiqui'};pt=rnd(.55,.9)/o.diff}}
+   for(let k=0;k<4;k++)if(hit(K[k])){if(pop&&pop.h===k&&!pop.hit){pop.hit=1;if(pop.who==='pichu'){ps=Math.max(0,ps-2);bonk()}else{ps++;ding()}pt=Math.min(pt,.2)}else{sfx(150,.05)}}
+   for(const c of CLK)P.forEach(([x,y],k)=>{if(Math.hypot(c.x-x,c.y-y)<60&&pop&&pop.h===k&&!pop.hit){pop.hit=1;if(pop.who==='pichu'){ps=Math.max(0,ps-2);bonk()}else{ps++;ding()}}});
+   if(t>=30){this.done=true;this.res={win:ps>=cs,ps,cs}}},
+  draw(){bg('field');P.forEach(([x,y],k)=>{X.fillStyle='#4a2a1a';X.beginPath();X.ellipse(x,y+30,62,22,0,0,7);X.fill();if(pop&&pop.h===k)spr(pop.who,x,y-10,80,false,pop.hit?.4:1);txt(['◀','▲','▶','▼'][k],x,y+70,22)});
+   txt(CH[o.hero].n+' : '+ps,20,30,24,'#fff','left');txt('Record à battre : '+cs,940,30,22,'#fff','right');txt(Math.max(0,30-t).toFixed(0)+' s',480,30,26)}}}};
+
+G.compte={n:'Combien de Pichu ?',src:'Pokémon Friends',hero:'pika',rival:'morpeko',host:'phd',unit:'pts',
+ how:'Des Pokémon traversent l\'écran. Compte les Pichu ! Puis choisis le nombre avec ▲ ▼ et valide avec A. 3 manches.',
+ sim:d=>Math.round(rnd(2,5)*d),
+ make(o){let r=0,ph='run',t=0,mons=[],n=0,ans=0,ps=0,cs=0,msg='';
+  const start=()=>{mons=[];n=0;const tot=10+r*4;for(let i=0;i<tot;i++){const k=Math.random()<.4?'pichu':shuf(['pika','raichu','dedenne','pachi','togede','emolga','pohm'])[0];if(k==='pichu')n++;mons.push({k,x:-60-i*rnd(50,90),y:rnd(140,460),v:rnd(220,320)+r*40})}ph='run';t=0;ans=0};start();
+ return{done:false,update(dt){t+=dt;if(ph==='run'){for(const m of mons)m.x+=m.v*dt;if(mons.every(m=>m.x>1020))ph='ask'}
+   else if(ph==='ask'){if(hit('up')){ans=Math.min(30,ans+1);tick()}if(hit('down')){ans=Math.max(0,ans-1);tick()}if(hit('a')){const g=Math.abs(ans-n);ps+=g===0?2:g===1?1:0;const cg=Math.random()<Math.min(.85,.5*o.diff)?0:1+ri(2);cs+=cg===0?2:cg===1?1:0;msg='Il y avait '+n+' Pichu !';g===0?ding():bonk();ph='rev';t=0}}
+   else if(t>1.6){r++;if(r>=3){this.done=true;this.res={win:ps>=cs,ps,cs}}else start()}},
+  draw(){bg('city');if(ph==='run')for(const m of mons)spr(m.k,m.x,m.y,60,true);else{rr(330,180,300,170,20,'#fff8e7','#3a2340');txt(ph==='ask'?'Combien ?':msg,480,215,24,'#3a2340','center',null);txt(String(ans),480,290,60,'#c2361c','center',null)}
+   txt('Manche '+(r+1)+' / 3',480,40,24);hud(o,ps,cs)}}}};
+
+G.couleurs={n:'Pika dit couleur',src:'Mario Party',hero:'pika',rival:'raichu',host:'rock',unit:'manches',
+ how:'Pikachu Rockeur annonce une couleur. Cours sur la bonne dalle avant la fin du temps, les autres s\'effondrent ! Le dernier debout gagne.',
+ sim:d=>Math.round(rnd(4,9)*d),
+ make(o){const COL=[['ROUGE','#ff5a3c'],['BLEU','#4a8aff'],['JAUNE','#ffd23a'],['VERT','#5ad06a']],Q=[[120,90],[480,90],[120,300],[480,300]];
+  const p={x:300,y:300},c={x:660,y:300};let r=0,ph='go',tt=0,lim=3,col=ri(4),cAlive=true,pAlive=true,cT=null;
+  const inQ=(b,q)=>b.x>=Q[q][0]&&b.x<Q[q][0]+360&&b.y>=Q[q][1]&&b.y<Q[q][1]+210;const center=q=>({x:Q[q][0]+180,y:Q[q][1]+105});
+ return{done:false,update(dt){tt+=dt;if(ph==='go'){moveHeld(p,300,dt,130,830,100,500);if(cAlive){if(cT==null)cT=rnd(.3,.9)/o.diff;if(tt>cT){const g=center(Math.random()<Math.min(.95,.75*o.diff)?col:ri(4)),dx=g.x-c.x,dy=g.y-c.y,dd=Math.hypot(dx,dy)||1;if(dd>4){c.x+=dx/dd*Math.min(dd,280*dt);c.y+=dy/dd*Math.min(dd,280*dt)}}}
+    if(tt>=lim){pAlive=inQ(p,col);if(cAlive)cAlive=inQ(c,col);pAlive?ding():bonk();ph='drop';tt=0}}
+   else if(tt>1.2){if(!pAlive||!cAlive){this.done=true;this.res={win:pAlive,ps:r+(pAlive?1:0),cs:r+(cAlive?1:0)};return}r++;lim=Math.max(1.3,3-r*.2);col=ri(4);cT=null;ph='go';tt=0}},
+  draw(){bg('cosmic');Q.forEach(([x,y],q)=>{const gone=ph==='drop'&&q!==col;rr(x+6,y+6,348,198,16,gone?'#2a2a4a':COL[q][1])});
+   spr(o.rival,c.x,c.y,64,false,cAlive?1:.3);spr(o.hero,p.x,p.y,64,false,pAlive?1:.3,pdir());txt(COL[col][0]+' !',480,45,36,COL[col][1]);if(ph==='go')bar(380,520,200,12,1-tt/lim,'#fff');txt('Manche '+(r+1),900,45,20,'#fff','right')}}}};
+
+G.glace={n:'Glissade sur la glace',src:'Pokémon Friends',hero:'pika',rival:null,host:'phd',unit:'énigmes',solo:true,
+ how:'Sur la glace, tu glisses jusqu\'à toucher un rocher ou le bord ! Atteins l\'étoile. A : recommencer. 3 énigmes en 90 s.',
+ make(o){const W=11,H=7,CS=60,OX=150,OY=80,D={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+  const slide=(R,c,dx,dy)=>{let x=c%W,y=(c/W)|0;while(true){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H||R[ny*W+nx])break;x=nx;y=ny}return y*W+x};
+  const gen=lv=>{for(let k=0;k<800;k++){const R=[];for(let i=0;i<W*H;i++)R.push(Math.random()<.13);const fr=R.map((r,i)=>r?-1:i).filter(i=>i>=0);const s=fr[ri(fr.length)],g=fr[ri(fr.length)];if(s===g)continue;
+   const dist=new Map([[s,0]]),q=[s];while(q.length){const c=q.shift();for(const kk in D){const n=slide(R,c,...D[kk]);if(!dist.has(n)){dist.set(n,dist.get(c)+1);q.push(n)}}}const dd=dist.get(g);if(dd>=3+lv&&dd<=6+lv*2)return{R,s,g}}return gen(0)};
+  let lv=0,pz=gen(0),p=pz.s,t=0,anim=null;const T=90;
+ return{done:false,update(dt){t+=dt;if(anim){anim.k+=dt*6;if(anim.k>=1){p=anim.to;anim=null}return}
+   for(const k in D)if(hit(k)){const n=slide(pz.R,p,...D[k]);if(n!==p){anim={from:p,to:n,k:0};sfx(700,.05,'triangle')}}
+   if(hit('a')||hit('r'))p=pz.s;if(p===pz.g){ding();lv++;if(lv>=3){this.done=true;this.res={win:true,ps:3,cs:3}}else{pz=gen(lv);p=pz.s}}if(t>=T&&!this.done){this.done=true;this.res={win:false,ps:lv,cs:3}}},
+  draw(){bg('caveice');for(let i=0;i<W*H;i++){const x=OX+(i%W)*CS,y=OY+((i/W)|0)*CS;rr(x+1,y+1,CS-2,CS-2,6,pz.R[i]?'#6a6a7a':'#d8f0ff')}
+   const pos=c=>[OX+(c%W)*CS+CS/2,OY+((c/W)|0)*CS+CS/2];const [gx,gy]=pos(pz.g);txt('★',gx,gy,44,'#ffd23a');let [px,py]=pos(p);if(anim){const a=pos(anim.from),b=pos(anim.to);px=a[0]+(b[0]-a[0])*anim.k;py=a[1]+(b[1]-a[1])*anim.k}spr(o.hero,px,py,56);
+   txt('Énigme '+Math.min(lv+1,3)+' / 3',480,35,24);txt(Math.max(0,T-t).toFixed(0)+' s',900,35,22,'#fff','right')}}}};
+
+G.ampoules={n:'Ligne électrique',src:'Pokémon Friends',hero:'pika',rival:null,host:'phd',unit:'énigmes',solo:true,
+ how:'Pikachu doit allumer toutes les ampoules en un seul trait, sans repasser deux fois au même endroit. Flèches pour tracer, revenir en arrière efface. A : recommencer. 3 énigmes en 120 s.',
+ make(o){let N=5;const D={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+  const gen=n=>{for(let k=0;k<400;k++){const vis=new Set(),path=[ri(n*n)];vis.add(path[0]);while(true){const c=path[path.length-1],x=c%n,y=(c/n)|0;const nb=Object.values(D).map(([dx,dy])=>[x+dx,y+dy]).filter(([a,b])=>a>=0&&b>=0&&a<n&&b<n&&!vis.has(b*n+a)).map(([a,b])=>b*n+a);if(!nb.length)break;const nx=nb[ri(nb.length)];vis.add(nx);path.push(nx)}if(path.length>=n*n*.78)return{n,on:vis,s:path[0]}}return gen(n)};
+  let lv=0,pz=gen(N),line=[pz.s],t=0;const T=120;
+ return{done:false,update(dt){t+=dt;const n=pz.n;for(const k in D)if(hit(k)){const c=line[line.length-1],x=c%n+D[k][0],y=((c/n)|0)+D[k][1];if(x<0||y<0||x>=n||y>=n)continue;const nc=y*n+x;if(!pz.on.has(nc))continue;
+   if(line.length>1&&line[line.length-2]===nc){line.pop();tick()}else if(!line.includes(nc)){line.push(nc);sfx(500+line.length*15,.04)}}
+   if(hit('a')||hit('r'))line=[pz.s];if(line.length===pz.on.size){ding();lv++;if(lv>=3){this.done=true;this.res={win:true,ps:3,cs:3}}else{pz=gen(N+lv);line=[pz.s]}}if(t>=T&&!this.done){this.done=true;this.res={win:false,ps:lv,cs:3}}},
+  draw(){bg('cave');const n=pz.n,CS=Math.floor(400/n),OX=480-n*CS/2,OY=80;const pos=c=>[OX+(c%n)*CS+CS/2,OY+((c/n)|0)*CS+CS/2];
+   for(let i=0;i<n*n;i++){const [x,y]=pos(i);if(!pz.on.has(i)){rr(x-CS/2+3,y-CS/2+3,CS-6,CS-6,8,'#3a2a4a');continue}const lit=line.includes(i);X.fillStyle=lit?'#ffd23a':'#5a5a6a';X.beginPath();X.arc(x,y,CS*.22,0,7);X.fill()}
+   X.strokeStyle='#ffe680';X.lineWidth=8;X.lineCap='round';X.lineJoin='round';X.beginPath();line.forEach((c,i)=>{const [x,y]=pos(c);i?X.lineTo(x,y):X.moveTo(x,y)});X.stroke();const [hx,hy]=pos(line[line.length-1]);spr(o.hero,hx,hy,CS*.8);
+   txt('Énigme '+Math.min(lv+1,3)+' / 3 · '+line.length+' / '+pz.on.size,480,35,24);txt(Math.max(0,T-t).toFixed(0)+' s',900,35,22,'#fff','right')}}}};
+
+G.rythme={n:'Danse de Pikachu',src:'Pikachu Pop',hero:'pika',rival:'raichuA',host:'rock',unit:'pts',
+ how:'Des flèches descendent. Appuie sur la bonne flèche (◀ ▼ ▲ ▶) quand elle passe sur la ligne. Parfait : 2 points, bien : 1 point.',
+ sim:d=>Math.round(rnd(38,62)*d),
+ make(o){const K=['left','down','up','right'],AR=['◀','▼','▲','▶'],LX=[330,430,530,630],LY=440,SP=300;const notes=[];let tt=1.5;for(let i=0;i<40;i++){tt+=[.35,.5,.7][ri(3)];notes.push({l:ri(4),t:tt})}
+  let t=0,ps=0,fx='',ft=0,dance=0;const cs=Math.round(rnd(38,62)*o.diff);
+ return{done:false,update(dt){t+=dt;if(ft>0)ft-=dt;for(let k=0;k<4;k++)if(hit(K[k])){let best=null;for(const n of notes)if(!n.h&&n.l===k&&Math.abs(n.t-t)<.2&&(!best||Math.abs(n.t-t)<Math.abs(best.t-t)))best=n;
+    if(best){best.h=1;const e=Math.abs(best.t-t);if(e<.08){ps+=2;fx='Parfait !'}else{ps+=1;fx='Bien'}ft=.4;dance=(dance+1)%4;sfx(523*[1,1.25,1.5,2][k],.1,'triangle')}else{fx='Raté';ft=.3}}
+   for(const n of notes)if(!n.h&&!n.m&&t-n.t>.2){n.m=1;fx='Raté';ft=.3}if(t>notes[notes.length-1].t+1){this.done=true;this.res={win:ps>=cs,ps,cs}}},
+  draw(){bg('lava');for(let i=0;i<10;i++){X.fillStyle=`hsla(${(i*36+t*80)%360},90%,60%,.18)`;X.beginPath();X.arc(480,540,80+i*60,Math.PI,0);X.fill()}
+   LX.forEach((x,k)=>{rr(x-40,LY-35,80,70,16,'#ffffff22','#fff');txt(AR[k],x,LY,32,'#fff8')});
+   for(const n of notes){if(n.h||n.m)continue;const y=LY-(n.t-t)*SP;if(y<-40||y>560)continue;rr(LX[n.l]-34,y-30,68,60,14,'#ffd23a','#3a2340');txt(AR[n.l],LX[n.l],y,30,'#3a2340','center',null)}
+   spr(o.hero,150,330+(dance%2)*-14,110,dance>1);spr(o.rival,810,330,110,true);if(ft>0)txt(fx,480,200,36,'#ffd23a');txt(CH[o.hero].n+' : '+ps,20,30,24,'#fff','left');txt('À battre : '+cs,940,30,22,'#fff','right')}}}};
+
+G.traction={n:'Tir à la corde',src:'Mario Party',hero:'pika',rival:'pohmotte',host:'libre',unit:'PV',
+ how:'Martèle A pour tirer la corde de ton côté. Fais franchir la ligne au foulard !',
+
+ make(o){let r=0,t=0,taps=[],cr=6.2*o.diff;
+ return{done:false,update(dt){t+=dt;if(hit('a')){taps.push(t);sfx(250,.03)}taps=taps.filter(x=>t-x<1);const pr=taps.length,c=cr*(.85+.3*Math.sin(t*1.7));r+=(pr-c)*dt*.05;
+   if(Math.abs(r)>=1||t>25){this.done=true;const w=r>0;this.res={win:w,ps:w?1:0,cs:w?0:1}}},
+  draw(){bg('beach');X.fillStyle='#6ac05a';X.fillRect(0,380,960,160);X.fillStyle='#4a8aff';X.fillRect(476,380,8,160);const off=-r*260;
+   X.strokeStyle='#a0703a';X.lineWidth=8;X.beginPath();X.moveTo(150+off,360);X.lineTo(810+off,360);X.stroke();X.fillStyle='#ff5a3c';X.fillRect(472+off,350,16,40);
+   spr(o.hero,170+off,350,96,true);spr(o.rival,790+off,350,96);txt('MARTÈLE A !',480,60,34,'#ffd23a');bar(330,100,300,16,(r+1)/2,'#ffd23a')}}}};
+
+G.ballon={n:'Ballon qui gonfle',src:'Mario Party',hero:'pika',rival:'dedenne',host:'rock',low:true,unit:'s',
+ how:'Martèle A pour gonfler ton ballon avec ta pompe. Le premier ballon qui éclate gagne !',
+ sim:d=>40/(6.5*d*rnd(.85,1.15)),
+ make(o){let t=0,pp=0,pt=null;const N=40,ct=N/(6.5*o.diff*rnd(.9,1.1));
+ return{done:false,update(dt){t+=dt;if(hit('a')){pp++;sfx(300+pp*10,.03)}if(pp>=N&&pt==null){pt=t;sfx(90,.3,'sawtooth',.1)}if(pt==null&&t>20)pt=25;if(pt!=null||t>ct+3){if(pt==null)pt=t+5;this.done=true;this.res={win:pt<ct,ps:pt,cs:ct}}},
+  draw(){bg('city');const bal=(x,f,pop,col)=>{if(pop){txt('POP !',x,180,48,'#ffd23a');return}X.fillStyle=col;X.beginPath();X.ellipse(x,230-f*40,40+f*90,50+f*100,0,0,7);X.fill();X.fillStyle='#fff6';X.beginPath();X.arc(x-20-f*30,200-f*80,10+f*14,0,7);X.fill()};
+   const cf=Math.min(1,t/ct);bal(300,pp/N,pp>=N,'#ff5a3c');bal(660,cf,cf>=1,'#4a8aff');spr(o.hero,300,440,90,true);spr(o.rival,660,440,90);txt('MARTÈLE A !',480,40,30,'#fff')}}}};
+
+/* ---------- énigmes (toujours faisables, A ou R pour recommencer) ---------- */
+function pzHead(lv,N,t,T,extra){txt('Énigme '+Math.min(lv+1,N)+' / '+N+(extra||''),480,32,24);txt(Math.max(0,T-t).toFixed(0)+' s',930,32,22,'#fff','right')}
+
+G.rochers={n:'Pousse-rochers',src:'Pokémon Friends',hero:'pohmotte',rival:null,host:'phd',unit:'énigmes',solo:true,
+ how:'Pousse les rochers sur les cases marquées d\'une croix. Tu ne peux que pousser, pas tirer. Bloqué ? A pour recommencer l\'énigme. 3 énigmes en 180 s.',
+ make(o){const W=9,H=7,CS=56,OX=228,OY=70,D={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+  const gen=lv=>{for(let k=0;k<500;k++){const wall=[];for(let i=0;i<W*H;i++){const x=i%W,y=(i/W)|0;wall.push(x===0||y===0||x===W-1||y===H-1||Math.random()<.1)}
+   const free=wall.map((w,i)=>w?-1:i).filter(i=>i>=0);const nb=lv===0?1:2;const goals=shuf(free).slice(0,nb);let boxes=goals.slice();let p=shuf(free.filter(i=>!goals.includes(i)))[0];
+   for(let s=0;s<200;s++){const [dx,dy]=Object.values(D)[ri(4)],np=p+dy*W+dx,back=p-dy*W-dx;if(wall[np]||boxes.includes(np))continue;const bi=boxes.indexOf(back);if(bi>=0&&Math.random()<.85)boxes[bi]=p;p=np}
+   const off=boxes.filter(b=>!goals.includes(b)).length;if(off===nb&&boxes.every(b=>{const x=b%W,y=(b/W)|0;return x>1&&y>1&&x<W-2&&y<H-2||true}))return{wall,goals,boxes,p}}return gen(lv)};
+  let lv=0,pz=gen(0),st={b:pz.boxes.slice(),p:pz.p},t=0,dir='d';const T=180;
+ return{_gen:gen,done:false,update(dt){t+=dt;for(const k in D)if(hit(k)){dir={up:'u',down:'d',left:'l',right:'r'}[k];const [dx,dy]=D[k],np=st.p+dy*W+dx;if(pz.wall[np])continue;const bi=st.b.indexOf(np);
+    if(bi>=0){const nb=np+dy*W+dx;if(pz.wall[nb]||st.b.includes(nb))continue;st.b[bi]=nb;sfx(200,.06)}st.p=np}
+   if(hit('a')||hit('r'))st={b:pz.boxes.slice(),p:pz.p};
+   if(st.b.every(b=>pz.goals.includes(b))){ding();lv++;if(lv>=3){this.done=true;this.res={win:true,ps:3,cs:3}}else{pz=gen(lv);st={b:pz.boxes.slice(),p:pz.p}}}
+   if(t>=T&&!this.done){this.done=true;this.res={win:false,ps:lv,cs:3}}},
+  draw(){bg('cave');for(let i=0;i<W*H;i++){const x=OX+(i%W)*CS,y=OY+((i/W)|0)*CS;rr(x+1,y+1,CS-2,CS-2,6,pz.wall[i]?'#3a2a1a':'#c8b080');if(pz.goals.includes(i))txt('✕',x+CS/2,y+CS/2,30,'#c2361c','center',null)}
+   for(const b of st.b){const x=OX+(b%W)*CS,y=OY+((b/W)|0)*CS;X.fillStyle=pz.goals.includes(b)?'#9a9aaa':'#7a7a8a';X.beginPath();X.arc(x+CS/2,y+CS/2,CS*.4,0,7);X.fill()}
+   spr(o.hero,OX+(st.p%W)*CS+CS/2,OY+((st.p/W)|0)*CS+CS/2,52,false,1,dir);pzHead(lv,3,t,T,' · A : recommencer')}}}};
+
+G.taquin={n:'Taquin Électrik',src:'Casse-tête',hero:'pika',rival:null,host:'phd',unit:'énigmes',solo:true,
+ how:'Remets les cases dans l\'ordre de 1 à 8 (la case vide en bas à droite). Les flèches font glisser une case dans le trou. 2 taquins en 180 s.',
+ make(o){const N=3,D={up:[0,1],down:[0,-1],left:[1,0],right:[-1,0]};
+  const gen=m=>{const a=[1,2,3,4,5,6,7,8,0];let z=8,last=-1;for(let i=0;i<m;i++){const opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>{const x=z%N+dx,y=((z/N)|0)+dy;return x>=0&&y>=0&&x<N&&y<N?y*N+x:-1}).filter(v=>v>=0&&v!==last);const n=opts[ri(opts.length)];a[z]=a[n];a[n]=0;last=z;z=n}
+   if(a.join()==='1,2,3,4,5,6,7,8,0')return gen(m);return a};
+  let lv=0,a=gen(30),t=0,mv=0;const T=180;
+ return{done:false,update(dt){t+=dt;const z=a.indexOf(0);for(const k in D)if(hit(k)){const x=z%N+D[k][0],y=((z/N)|0)+D[k][1];if(x<0||y<0||x>=N||y>=N)continue;const n=y*N+x;a[z]=a[n];a[n]=0;mv++;tick()}
+   for(const c of CLK){const i=Math.floor((c.x-330)/100),j=Math.floor((c.y-110)/100);if(i>=0&&j>=0&&i<N&&j<N){const n=j*N+i,zx=z%N,zy=(z/N)|0;if(Math.abs(zx-i)+Math.abs(zy-j)===1){a[z]=a[n];a[n]=0;mv++;tick()}}}
+   if(a.join()==='1,2,3,4,5,6,7,8,0'){ding();lv++;if(lv>=2){this.done=true;this.res={win:true,ps:2,cs:2}}else{a=gen(90)}}if(t>=T&&!this.done){this.done=true;this.res={win:false,ps:lv,cs:2}}},
+  draw(){bg('pokecenter');rr(320,100,320,320,18,'#3a2340');a.forEach((v,i)=>{if(!v)return;const x=330+(i%N)*100,y=110+((i/N)|0)*100;rr(x+4,y+4,92,92,14,v===i+1?'#7dff9a':'#fff8e7','#3a2340');txt(String(v),x+50,y+50,44,'#3a2340','center',null)});
+   spr(o.hero,160,300,110);txt('Coups : '+mv,800,300,24);txt('Taquin '+Math.min(lv+1,2)+' / 2',480,40,24);txt(Math.max(0,T-t).toFixed(0)+' s',930,32,22,'#fff','right')}}}};
+
+G.interrupteurs={n:'Éteins les ampoules',src:'Casse-tête',hero:'pika',rival:null,host:'phd',unit:'énigmes',solo:true,
+ how:'Appuyer sur une ampoule (A) inverse aussi ses voisines du haut, du bas, de gauche et de droite. Éteins-les toutes ! Déplace le curseur avec les flèches ou clique. Ré-appuyer au même endroit annule. 3 énigmes en 150 s.',
+ make(o){const N=4;const gen=lv=>{const b=new Array(N*N).fill(0);let k=0;while(k<3+lv*2||b.every(v=>!v)){tog(b,ri(N*N));k++}return b};
+  function tog(b,i){const x=i%N,y=(i/N)|0;[[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<N&&ny<N)b[ny*N+nx]^=1})}
+  let lv=0,b=gen(0),cur=0,t=0;const T=150;
+ return{done:false,update(dt){t+=dt;if(hit('left'))cur=(cur+N*N-1)%(N*N);if(hit('right'))cur=(cur+1)%(N*N);if(hit('up'))cur=(cur+N*N-N)%(N*N);if(hit('down'))cur=(cur+N)%(N*N);
+   let p=hit('a')?cur:null;for(const c of CLK){const i=Math.floor((c.x-280)/100),j=Math.floor((c.y-80)/100);if(i>=0&&j>=0&&i<N&&j<N){p=j*N+i;cur=p}}if(p!=null){tog(b,p);tick()}
+   if(b.every(v=>!v)){ding();lv++;if(lv>=3){this.done=true;this.res={win:true,ps:3,cs:3}}else b=gen(lv)}if(t>=T&&!this.done){this.done=true;this.res={win:false,ps:lv,cs:3}}},
+  draw(){bg('darkgym');b.forEach((v,i)=>{const x=280+(i%N)*100,y=80+((i/N)|0)*100;rr(x+6,y+6,88,88,16,'#2a2448');X.fillStyle=v?'#ffd23a':'#4a4a5a';X.beginPath();X.arc(x+50,y+50,30,0,7);X.fill();if(v){X.fillStyle='#ffd23a33';X.beginPath();X.arc(x+50,y+50,44,0,7);X.fill()}if(i===cur)rr(x+2,y+2,96,96,18,null,'#7dff9a')});
+   spr(o.hero,140,300,100);pzHead(lv,3,t,T)}}}};
+
+const BALLS=[['#ff3a3a','Poké'],['#3a7aff','Super'],['#ffd23a','Hyper'],['#3ad06a','Safari'],['#c060ff','Master']];
+G.code={n:'Code des Poké Balls',src:'Casse-tête',hero:'phd',rival:null,host:'phd',unit:'essais',solo:true,
+ how:'Trouve le code secret de 3 Poké Balls (les couleurs peuvent se répéter). ◀ ▶ choisit la case, ▲ ▼ la couleur, A valide. ● = bonne couleur bien placée, ○ = bonne couleur mal placée. 8 essais.',
+ make(o){const sec=[ri(5),ri(5),ri(5)];let g=[0,0,0],pos=0,hist=[],t=0;
+  const score=a=>{let bp=0,wp=0;const s=sec.slice(),q=a.slice();for(let i=0;i<3;i++)if(q[i]===s[i]){bp++;s[i]=q[i]=-1}for(let i=0;i<3;i++)if(q[i]>=0){const j=s.indexOf(q[i]);if(j>=0){wp++;s[j]=-1}}return[bp,wp]};
+ return{done:false,update(dt){t+=dt;if(hit('left'))pos=(pos+2)%3;if(hit('right'))pos=(pos+1)%3;if(hit('up')){g[pos]=(g[pos]+1)%5;tick()}if(hit('down')){g[pos]=(g[pos]+4)%5;tick()}
+   if(hit('a')){const r=score(g);hist.push({g:g.slice(),r});r[0]===3?ding():sfx(400,.08);if(r[0]===3){this.done=true;this.res={win:true,ps:hist.length,cs:8}}else if(hist.length>=8){this.done=true;this.res={win:false,ps:8,cs:8}}}},
+  draw(){bg('underwater');const ball=(x,y,c,r=18)=>itm(['POKEBALL','GREATBALL','ULTRABALL','SAFARIBALL','MASTERBALL'][c],x,y,r*3.2);
+   hist.forEach((h,i)=>{const y=60+i*44;h.g.forEach((c,j)=>ball(380+j*50,y,c));for(let k=0;k<3;k++){X.fillStyle=k<h.r[0]?'#fff':'transparent';X.strokeStyle='#fff';X.lineWidth=2;X.beginPath();X.arc(560+k*24,y,8,0,7);if(k<h.r[0]){X.fill()}else if(k<h.r[0]+h.r[1]){X.stroke()}}});
+   if(!this.done){g.forEach((c,j)=>{ball(380+j*50,470,c,22);if(j===pos)rr(380+j*50-28,442,56,56,10,null,'#ffd23a')});txt('Essai '+(hist.length+1)+' / 8',480,520,20)}
+   spr('phd',140,280,110);BALLS.forEach((b,i)=>ball(800,140+i*60,i,16));BALLS.forEach((b,i)=>txt(b[1],830,140+i*60,16,'#fff','left'))}}}};
+
+function silhouette(k,x,y,s){const im=IMG[k];if(!im||!im.naturalWidth)return;const S=s*1.75;const c=silhouette.c||(silhouette.c=document.createElement('canvas'));c.width=c.height=S;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,S,S);g.drawImage(im,0,0,S,S);g.globalCompositeOperation='source-in';g.fillStyle='#14102a';g.fillRect(0,0,S,S);g.globalCompositeOperation='source-over';X.drawImage(c,x-S/2,y-S/2)}
+function mcGame(o,rounds,mkQ,drawQ){let qi=0,q=mkQ(0),sel=0,pa=null,ca=null,t=0,cpuT=rnd(2,6)/o.diff,cpuOk=Math.random()<Math.min(.85,.55*o.diff),rev=0,ps=0,cs=0;
+ return{done:false,update(dt){if(rev>0){rev-=dt;if(rev<=0){qi++;if(qi>=rounds){this.done=true;this.res={win:ps>=cs,ps,cs}}else{q=mkQ(qi);sel=0;pa=ca=null;t=0;cpuT=rnd(2,6)/o.diff;cpuOk=Math.random()<Math.min(.85,.55*o.diff)}}return}
+  t+=dt;if(pa==null){if(hit('left'))sel=(sel+3)%4;if(hit('right'))sel=(sel+1)%4;if(hit('up'))sel=(sel+2)%4;if(hit('down'))sel=(sel+2)%4;let pk=null;['n1','n2','n3','n4'].forEach((k,i)=>{if(hit(k))pk=i});if(hit('a'))pk=sel;
+   for(const c of CLK)for(let i=0;i<4;i++){const x=180+i*200;if(c.x>x-90&&c.x<x+90&&c.y>330&&c.y<500)pk=i}if(pk!=null)pa=pk}
+  if(ca==null&&t>=cpuT)ca=cpuOk?q.ok:(q.ok+1+ri(3))%4;
+  if((pa!=null&&ca!=null)||t>12){if(pa===q.ok){ps++;ding()}else bonk();if(ca===q.ok)cs++;rev=1.8}},
+ draw(){drawQ(q,rev>0);for(let i=0;i<4;i++){const x=180+i*200,show=rev>0;let f='#fff8e7';if(show&&i===q.ok)f='#7dff9a';else if(show&&i===pa)f='#ff9a8a';else if(i===pa||(pa==null&&i===sel))f='#ffe680';rr(x-90,330,180,170,16,f,'#3a2340');q.draw(i,x,415);txt(String(i+1),x-72,348,16,'#3a2340','center',null);if(ca===i&&(rev>0||pa!=null))spr(o.rival,x+65,490,40)}
+  txt('Manche '+(qi+1)+' / '+rounds,480,32,22);txt(CH[o.hero].n+' : '+ps,20,32,22,'#fff','left');txt(CH[o.rival].n+' : '+cs,940,32,22,'#fff','right')}}}
+
+G.ombre={n:'Quel est ce Pokémon ?',src:'Casse-tête',hero:'pika',rival:'morpeko',host:'phd',unit:'pts',
+ how:'Une ombre apparaît. Trouve de quel Pokémon il s\'agit parmi les 4 choix (◀ ▶ puis A, touches 1 à 4 ou clic). 6 manches.',
+ sim:d=>Math.round(6*Math.min(.85,.55*d)*rnd(.8,1.2)),
+ make(o){return mcGame(o,6,()=>{const ch=shuf(ROSTER).slice(0,4),ok=ri(4);return{ok,k:ch[ok],draw:(i,x,y)=>{spr(ch[i],x,y-10,60,false,1,'d',true);txt(CH[ch[i]].n,x,y+60,15,'#3a2340','center',null)}}},
+  (q,rev)=>{bg('sky');X.fillStyle='#fff6';X.beginPath();X.arc(480,180,120,0,7);X.fill();if(rev)spr(q.k,480,180,110,false,1,'d',true);else silhouette(q.k,480,180,110);spr('phd',110,180,100)})}};
+
+G.suite={n:'Suite logique',src:'Pokémon Friends',hero:'pika',rival:'pohm',host:'phd',unit:'pts',
+ how:'Observe la suite de Pokémon et trouve celui qui vient à la place du « ? ». 6 manches.',
+ sim:d=>Math.round(6*Math.min(.85,.55*d)*rnd(.8,1.2)),
+ make(o){const PAT=['ABAB','AABAAB','ABCABC','ABBABB','ABCCBA','AABBAABB','ABACABAC'];
+  return mcGame(o,6,r=>{const pat=PAT[Math.min(PAT.length-1,ri(3)+r)],ks=shuf(ROSTER).slice(0,5),map={A:ks[0],B:ks[1],C:ks[2]};const full=(pat+pat).split('').map(c=>map[c]);const L=Math.min(7,pat.length+3),seq=full.slice(0,L),ans=full[L];
+   const opts=shuf([...new Set([ans,ks[0],ks[1],ks[2],ks[3],ks[4]])]).filter(k=>k!==ans).slice(0,3);const ch=shuf([ans,...opts]);return{ok:ch.indexOf(ans),seq,draw:(i,x,y)=>spr(ch[i],x,y,60,false,1,'d',true)}},
+  (q)=>{bg('pokecenter');const n=q.seq.length+1,w=Math.min(110,860/n);q.seq.forEach((k,i)=>{const x=480-(n-1)*w/2+i*w;rr(x-w/2+4,120,w-8,130,12,'#fff','#3a2340');spr(k,x,185,Math.min(60,w*.5),false,1,'d',true)});const x=480+(n-1)*w/2;rr(x-w/2+4,120,w-8,130,12,'#ffe680','#3a2340');txt('?',x,185,50,'#c2361c','center',null);spr('phd',90,410,80)})}};
+
+/* ---------- paquet 3 : vers 50 mini-jeux ---------- */
+G.relais={n:'Course d\'endurance',src:'Pokéathlon',hero:'pika',rival:'raichu',host:'rock',low:true,unit:'s',
+ how:'Maintiens ▶ pour courir 150 m. Ta barre d\'endurance baisse quand tu cours : relâche pour souffler, sinon tu t\'écroules une seconde !',
+ sim:d=>150/(5.4*d*rnd(.92,1.08)),
+ make(o){let x=0,st=1,ko=0,t=0,pt=null;const ct=150/(5.4*o.diff*rnd(.95,1.05));
+ return{done:false,update(dt){t+=dt;if(ko>0){ko-=dt;st=Math.min(1,st+dt*.2)}else if(held('right')){x+=9*dt;st-=dt*.28;if(st<=0){st=0;ko=1;bonk()}}else st=Math.min(1,st+dt*.45);
+   if(x>=150&&pt==null)pt=t;if(pt==null&&t>60)pt=65;if(pt!=null){this.done=true;this.res={win:pt<ct,ps:pt,cs:ct}}},
+  draw(){bg('field');X.fillStyle='#c8553a';X.fillRect(0,330,960,140);const cam=x;for(let m=0;m<=150;m+=10){const sx=200+(m-cam)*40;if(sx>-40&&sx<1000){X.fillStyle='#fff';X.fillRect(sx,330,3,140);txt(m+'',sx,485,14)}}
+   spr(o.hero,200,400,80,true,ko>0?.5:1,'r',!held('right')||ko>0);const cx=Math.min(150,t/ct*150);spr(o.rival,200+(cx-cam)*40,350,60,true,.7,'r');
+   txt('Endurance',20,60,18,'#fff','left');bar(20,75,240,18,st,st<.25?'#ff5a3c':'#7dff9a');if(ko>0)txt('Épuisé !',200,300,26,'#ff5a3c');txt(Math.floor(x)+' / 150 m',480,40,24);txt(t.toFixed(1)+' s',940,40,22,'#fff','right')}}}};
+
+G.foot={n:'But Électrik',src:'Pokéathlon',hero:'pika',rival:'togede',host:'rock',unit:'buts',
+ how:'Pousse le ballon dans le but de droite en fonçant dedans (flèches). Togedemaru défend et attaque le but de gauche. 45 secondes !',
+ sim:d=>ri(4),
+ make(o){const p={x:300,y:270},c={x:660,y:270};let b,t=0,ps=0,cs=0,pause=0;const reset=()=>{b={x:480,y:270,vx:0,vy:0};p.x=300;p.y=270;c.x=660;c.y=270;pause=.8};reset();
+ return{done:false,update(dt){t+=dt;if(t>=45){this.done=true;this.res={win:ps>cs,ps,cs};return}if(pause>0){pause-=dt;return}moveHeld(p,250,dt,40,920,60,480);
+   const tx=b.x+22,ty=b.y+(b.y-270)*.1,dx=tx-c.x,dy=ty-c.y,dd=Math.hypot(dx,dy)||1;c.x+=dx/dd*190*o.diff*dt;c.y+=dy/dd*190*o.diff*dt;
+   for(const q of [p,c]){const ex=b.x-q.x,ey=b.y-q.y,e=Math.hypot(ex,ey);if(e<44&&e>0){b.vx+=ex/e*320;b.vy+=ey/e*320;b.x=q.x+ex/e*44;b.y=q.y+ey/e*44;sfx(300,.03)}}
+   b.vx*=Math.pow(.35,dt);b.vy*=Math.pow(.35,dt);b.vx=clamp(b.vx,-600,600);b.vy=clamp(b.vy,-600,600);b.x+=b.vx*dt;b.y+=b.vy*dt;
+   if(b.y<70||b.y>470){b.vy*=-1;b.y=clamp(b.y,70,470)}const inG=b.y>200&&b.y<340;if(b.x<40){if(inG){cs++;bonk();reset()}else{b.vx=Math.abs(b.vx);b.x=40}}if(b.x>920){if(inG){ps++;ding();reset()}else{b.vx=-Math.abs(b.vx);b.x=920}}},
+  draw(){bg('field');X.strokeStyle='#fff';X.lineWidth=4;X.strokeRect(30,60,900,420);X.beginPath();X.moveTo(480,60);X.lineTo(480,480);X.stroke();X.fillStyle='#fff8';X.fillRect(10,200,24,140);X.fillRect(926,200,24,140);
+   itm('POKEBALL',b.x,b.y,44);spr(o.rival,c.x,c.y,60);spr(o.hero,p.x,p.y,60,false,1,pdir());hud(o,ps,cs,t,45)}}}};
+
+G.patate={n:'Voltorbe brûlant',src:'Mario Party',hero:'pika',rival:'morpeko',host:'rock',unit:'manches',
+ how:'Un Voltorbe va exploser ! Quand il est de ton côté, appuie sur A pour le renvoyer. Celui qui l\'a quand il explose perd la manche. 3 manches gagnantes.',
+ sim:d=>ri(4),
+ make(o){let side=0,fuse=rnd(4,9),cpuT=0,t=0,ps=0,cs=0,pause=1,boom=0,fly=0;
+ return{done:false,update(dt){if(boom>0){boom-=dt;if(boom<=0){if(ps>=3||cs>=3){this.done=true;this.res={win:ps>cs,ps,cs}}else{fuse=rnd(4,9);side=ri(2);pause=.8;cpuT=rnd(.35,1.1)/o.diff}}return}if(pause>0){pause-=dt;return}
+   t+=dt;fuse-=dt;if(fly>0)fly-=dt;if(side===0&&fly<=0&&hit('a')){side=1;fly=.25;cpuT=rnd(.35,1.1)/o.diff;tick()}else if(side===1&&fly<=0){cpuT-=dt;if(cpuT<=0){side=0;fly=.25;tick()}}
+   if(fuse<=0){boom=1.4;sfx(80,.4,'sawtooth',.12);if(side===0)cs++;else ps++}},
+  draw(){bg('powerplant');spr(o.hero,220,330,110,true);spr(o.rival,740,330,110);const k=fly>0?(side===1?1-fly/.25:fly/.25):side;const x=280+k*400,y=300-Math.sin(k*Math.PI)*(fly>0?120:0);
+   if(boom>0)txt('BOUM !',side===0?220:740,250,60,'#ff5a3c');else vft(0,x,y,70+(fuse<2?Math.sin(IT*40)*8:0));txt('Manches '+ps+' - '+cs,480,40,26);if(side===0&&boom<=0)txt('A : renvoie !',220,200,24,'#ffd23a')}}}};
+
+G.esquive={n:'Pluie de Voltorbe',src:'Mario Party',hero:'pika',rival:'raichu',host:'rock',unit:'s',
+ how:'Des Voltorbe roulent à travers l\'arène. Esquive-les avec les flèches ! Survis 30 secondes, ou plus longtemps que ton adversaire.',
+ sim:d=>Math.min(30,rnd(10,34)*d),
+ make(o){const p={x:480,y:300};let t=0,vs=[],st=.6,dead=false;const cs=Math.min(30,rnd(10,34)*o.diff);
+ return{done:false,update(dt){t+=dt;moveHeld(p,240,dt,60,900,80,500);st-=dt;if(st<=0){st=Math.max(.25,.9-t*.02);const sd=ri(4),v=rnd(180,300)+t*6;vs.push(sd===0?{x:-30,y:rnd(80,500),vx:v,vy:0}:sd===1?{x:990,y:rnd(80,500),vx:-v,vy:0}:sd===2?{x:rnd(60,900),y:40,vx:0,vy:v}:{x:rnd(60,900),y:560,vx:0,vy:-v})}
+   for(const v of vs){v.x+=v.vx*dt;v.y+=v.vy*dt;if(Math.hypot(v.x-p.x,v.y-p.y)<38){dead=true}}vs=vs.filter(v=>v.x>-60&&v.x<1020&&v.y>0&&v.y<600);
+   if(dead||t>=30){if(dead)bonk();else ding();const ps=Math.min(30,t);this.done=true;this.res={win:ps>=cs,ps,cs}}},
+  draw(){bg('deserty');for(const v of vs)vft(0,v.x,v.y,56);spr(o.hero,p.x,p.y,60,false,1,pdir());txt(t.toFixed(1)+' / 30 s',480,40,26);txt(CH[o.rival].n+' tient '+cs.toFixed(1)+' s',940,40,18,'#fff','right')}}}};
+
+G.batte={n:'Coup de batte',src:'Mario Party',hero:'pika',rival:'raichu',host:'rock',unit:'coups',
+ how:'Raichu lance la balle. Appuie sur A quand elle passe dans la zone jaune pour la frapper. 10 lancers !',
+ sim:d=>Math.round(rnd(4,8)*d),
+ make(o){let n=0,ps=0,ph='wait',tw=1,bx=0,sp=0,swung=0,fx='',ft=0;const cs=Math.round(rnd(4,8)*o.diff);
+ return{done:false,update(dt){if(ft>0)ft-=dt;if(ph==='wait'){tw-=dt;if(tw<=0){if(n>=10){this.done=true;this.res={win:ps>=cs,ps,cs};return}ph='fly';bx=760;sp=rnd(380,620)+n*20;swung=0;n++}}
+   else{bx-=sp*dt;if(!swung&&hit('a')){swung=1;if(Math.abs(bx-250)<34){ps++;fx='Coup sûr !';ding();ph='hit'}else{fx='Raté';bonk()}ft=.6}if(ph==='hit'){bx+=sp*dt*3}if(bx<120||bx>1000){ph='wait';tw=rnd(.6,1.2)}}},
+  draw(){bg('field');X.fillStyle='#ffd23a55';X.fillRect(216,250,68,140);spr(o.rival,800,320,100);spr(o.hero,200,330,100,true);if(ph!=='wait')itm('POKEBALL',bx,320,30);if(ft>0)txt(fx,480,200,32,'#ffd23a');txt('Lancer '+n+' / 10 · '+ps+' coups',480,40,24);txt('À battre : '+cs,940,40,18,'#fff','right')}}}};
+
+G.chemin={n:'Chemin de mémoire',src:'Mario Party',hero:'pichu',rival:null,host:'phd',unit:'chemins',solo:true,
+ how:'Regarde le chemin qui s\'allume, puis refais-le avec les flèches depuis la case de départ. Une erreur et on passe au chemin suivant. 3 chemins, il en faut 2.',
+ make(o){const N=6,CS=64,OX=288,OY=80;let r=0,ok=0,ph='show',tt=0,path=[],pos=0,i=0,fail=false;
+  const gen=()=>{const L=5+r*2;let p=[ri(N*N)];while(p.length<L){const c=p[p.length-1],x=c%N,y=(c/N)|0;const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[x+dx,y+dy]).filter(([a,b])=>a>=0&&b>=0&&a<N&&b<N&&!p.includes(b*N+a));if(!nb.length){p=[ri(N*N)];continue}const [a,b]=nb[ri(nb.length)];p.push(b*N+a)}path=p;pos=p[0];i=0;ph='show';tt=0;fail=false};gen();
+  const D={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+ return{done:false,update(dt){tt+=dt;if(ph==='show'){if(tt>.5*(path.length+1)){ph='play';tt=0}}else if(ph==='play'){for(const k in D)if(hit(k)){const x=pos%N+D[k][0],y=((pos/N)|0)+D[k][1];if(x<0||y<0||x>=N||y>=N)continue;const n=y*N+x;if(n===path[i+1]){i++;pos=n;tick();if(i===path.length-1){ok++;ding();ph='end';tt=0}}else{fail=true;bonk();ph='end';tt=0}}}
+   else if(tt>1.2){r++;if(r>=3){this.done=true;this.res={win:ok>=2,ps:ok,cs:3}}else gen()}},
+  draw(){bg('forest');for(let c=0;c<N*N;c++){const x=OX+(c%N)*CS,y=OY+((c/N)|0)*CS;let f='#fff8e7';const k=path.indexOf(c);if(ph==='show'&&k>=0&&k<=tt/.5)f='#ffd23a';if(ph!=='show'&&k>=0&&k<=i)f='#7dff9a';if(ph==='end'&&fail&&k>=0)f=k<=i?'#7dff9a':'#ffd23a88';if(c===path[0])f=ph==='show'&&tt<.5?'#ffd23a':f;rr(x+3,y+3,CS-6,CS-6,10,f,'#3a2340')}
+   const x=OX+(pos%N)*CS+CS/2,y=OY+((pos/N)|0)*CS+CS/2;spr(o.hero,x,y,50,false,1,ph==='play'?pdir():'d');txt('Chemin '+Math.min(r+1,3)+' / 3 · réussis : '+ok,480,40,24);if(ph==='show')txt('Mémorise !',480,510,24,'#ffd23a');if(ph==='end')txt(fail?'Raté…':'Bravo !',480,510,26,'#ffd23a')}}}};
+
+G.peche={n:'Partie de pêche',src:'Mario Party',hero:'pika',rival:'raichuA',host:'rock',unit:'poissons',
+ how:'Le bouchon plonge quand un poisson mord : appuie vite sur A ! Trop tôt, tu fais fuir le poisson. 30 secondes.',
+ sim:d=>Math.round(rnd(4,8)*d),
+ make(o){let t=0,ps=0,cs=0,wait=rnd(1,3.5),bite=0,fx='',ft=0,ct=rnd(2.5,4.5)/o.diff;const W=.5;
+ return{done:false,update(dt){t+=dt;if(ft>0)ft-=dt;ct-=dt;if(ct<=0){cs++;ct=rnd(2.5,4.5)/o.diff}
+   if(bite>0){bite-=dt;if(hit('a')){ps++;fx='Attrapé !';ft=.8;ding();bite=0;wait=rnd(1,3.5)}else if(bite<=0){fx='Il s\'est échappé…';ft=.8;wait=rnd(1,3.5)}}
+   else{wait-=dt;if(hit('a')){fx='Trop tôt !';ft=.6;wait=rnd(1.5,3.5);bonk()}if(wait<=0){bite=W/Math.max(1,o.diff*.9);sfx(900,.08)}}
+   if(t>=30){this.done=true;this.res={win:ps>=cs,ps,cs}}},
+  draw(){bg('water');X.strokeStyle='#fff';X.lineWidth=2;X.beginPath();X.moveTo(260,250);X.lineTo(480,bite>0?380:350);X.stroke();X.fillStyle='#ff5a3c';X.beginPath();X.arc(480,bite>0?385:350,12,0,7);X.fill();X.fillStyle='#fff';X.beginPath();X.arc(480,bite>0?379:344,12,Math.PI,0);X.fill();
+   spr(o.hero,220,260,100,true);spr(o.rival,800,260,100);if(ft>0)txt(fx,480,180,30,'#ffd23a');hud(o,ps,cs,t,30)}}}};
+
+G.lancer={n:'Lancer de Poké Ball',src:'Mario Party',hero:'pika',rival:'emolga',host:'rock',unit:'cibles',
+ how:'Appuie sur A pour bloquer l\'angle, puis encore sur A pour bloquer la force. Fais tomber la Poké Ball sur le Pokémon cible ! 6 lancers.',
+ sim:d=>Math.round(rnd(2,4.5)*d),
+ make(o){let n=0,ps=0,ph='ang',a=0,ad=1,f=0,fd=1,ball=null,tx=rnd(560,880),tk=shuf(ROSTER)[0],fx='',ft=0;const cs=Math.round(rnd(2,4.5)*o.diff);
+ return{done:false,update(dt){if(ft>0)ft-=dt;if(ph==='ang'){a+=ad*dt*1.4;if(a>1){a=1;ad=-1}if(a<0){a=0;ad=1}if(hit('a'))ph='pow'}
+   else if(ph==='pow'){f+=fd*dt*1.6;if(f>1){f=1;fd=-1}if(f<0){f=0;fd=1}if(hit('a')){const an=.2+a*1.1,v=300+f*480;ball={x:150,y:420,vx:Math.cos(an)*v,vy:-Math.sin(an)*v};ph='fly'}}
+   else if(ph==='fly'){ball.vy+=600*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;if(ball.y>=430){const okk=Math.abs(ball.x-tx)<40;if(okk){ps++;fx='En plein dans le mille !';ding()}else{fx='Raté';bonk()}ft=1;ph='end';n++}}
+   else if(ft<=0){if(n>=6){this.done=true;this.res={win:ps>=cs,ps,cs};return}ph='ang';a=0;f=0;tx=rnd(480,880);tk=shuf(ROSTER)[0];ball=null}},
+  draw(){bg('field');spr(tk,tx,410,60);X.fillStyle='#0003';X.beginPath();X.ellipse(tx,440,40,10,0,0,7);X.fill();spr(o.hero,120,410,80,true);
+   if(ph==='ang'||ph==='pow'){const an=.2+a*1.1;X.strokeStyle='#ffd23a';X.lineWidth=6;X.beginPath();X.moveTo(150,420);X.lineTo(150+Math.cos(an)*120,420-Math.sin(an)*120);X.stroke()}
+   if(ph==='pow'){bar(60,470,200,18,f,'#ff5a3c')}if(ball)itm('POKEBALL',ball.x,ball.y,36);if(ft>0)txt(fx,480,180,28,'#ffd23a');txt('Lancer '+Math.min(n+1,6)+' / 6 · '+ps+' cibles',480,40,24);txt('À battre : '+cs,940,40,18,'#fff','right')}}}};
+
+G.chrono={n:'Chrono parfait',src:'Mario Party',hero:'pika',rival:'posi',host:'phd',low:true,unit:'s d\'écart',
+ how:'Le chrono démarre puis disparaît. Appuie sur A quand tu penses qu\'il affiche pile 10,00 s ! 3 essais, l\'écart total le plus petit gagne.',
+ sim:d=>rnd(.3,1.6)/d,
+ make(o){let n=0,t=0,run=false,pause=1,err=0,last=null;const cs=rnd(.3,1.6)/o.diff;
+ return{done:false,update(dt){if(pause>0){pause-=dt;if(pause<=0){run=true;t=0}return}if(run){t+=dt;if(hit('a')||t>20){run=false;last=Math.abs(t-10);err+=last;n++;last<.15?ding():tick();pause=1.6;if(n>=3){this.done=true;this.res={win:err<=cs,ps:err,cs}}}}},
+  draw(){bg('cosmic');spr('phd',150,300,110);rr(330,180,300,140,20,'#fff8e7','#3a2340');txt(run?(t<3?t.toFixed(2):'?? , ??'):(last!=null?t.toFixed(2):'0.00'),480,250,56,'#3a2340','center',null);
+   txt('Essai '+Math.min(n+1,3)+' / 3',480,40,24);if(last!=null&&!run)txt('Écart : '+last.toFixed(2)+' s',480,370,26,'#ffd23a');txt('Écart total : '+err.toFixed(2)+' s',480,430,20);txt('À battre : '+cs.toFixed(2)+' s',940,40,18,'#fff','right')}}}};
+
+G.sombre={n:'Labyrinthe dans le noir',src:'Pokémon Friends',hero:'pichu',rival:null,host:'phd',unit:'labyrinthes',solo:true,
+ how:'Il fait tout noir : Pichu n\'éclaire que les cases autour de lui. Trouve le drapeau ! 2 labyrinthes en 120 s.',
+ make(o){const W=15,H=9,CS=56,OX=60,OY=40,D=[[0,-1],[1,0],[0,1],[-1,0]];let cells,goal,lv=0,p=0,mv=0,t=0;const T=120;
+  const gen=()=>{cells=[];for(let i=0;i<W*H;i++)cells.push([1,1,1,1]);const vis=new Uint8Array(W*H),stk=[0];vis[0]=1;while(stk.length){const c=stk[stk.length-1],cx=c%W,cy=(c/W)|0;const nb=[];D.forEach(([dx,dy],d)=>{const nx=cx+dx,ny=cy+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H&&!vis[ny*W+nx])nb.push([d,ny*W+nx])});if(!nb.length){stk.pop();continue}const [d,n]=nb[ri(nb.length)];cells[c][d]=0;cells[n][(d+2)%4]=0;vis[n]=1;stk.push(n)}goal=W*H-1;p=0};gen();
+ return{done:false,update(dt){t+=dt;mv-=dt;if(mv<=0){const ks=['up','right','down','left'];for(let d=0;d<4;d++)if(held(ks[d])&&!cells[p][d]){p=(((p/W)|0)+D[d][1])*W+p%W+D[d][0];mv=.12;break}}
+   if(p===goal){ding();lv++;if(lv>=2){this.done=true;this.res={win:true,ps:2,cs:2}}else gen()}if(t>=T&&!this.done){this.done=true;this.res={win:false,ps:lv,cs:2}}},
+  draw(){X.fillStyle='#000';X.fillRect(0,0,960,540);const px=p%W,py=(p/W)|0;X.strokeStyle='#bfa0ff';X.lineWidth=6;X.lineCap='round';
+   for(let c=0;c<W*H;c++){const cx=c%W,cy=(c/W)|0;if(Math.abs(cx-px)>2||Math.abs(cy-py)>2)continue;const x=OX+cx*CS,y=OY+cy*CS;X.fillStyle='#2a2448';X.fillRect(x,y,CS,CS);const w=cells[c];X.beginPath();if(w[0]){X.moveTo(x,y);X.lineTo(x+CS,y)}if(w[1]){X.moveTo(x+CS,y);X.lineTo(x+CS,y+CS)}if(w[2]){X.moveTo(x,y+CS);X.lineTo(x+CS,y+CS)}if(w[3]){X.moveTo(x,y);X.lineTo(x,y+CS)}X.stroke()}
+   const gx=OX+(goal%W)*CS+CS/2,gy=OY+((goal/W)|0)*CS+CS/2;itm('STARPIECE',gx,gy,40,.9);spr(o.hero,OX+px*CS+CS/2,OY+py*CS+CS/2,46,false,1,pdir());txt('Labyrinthe '+Math.min(lv+1,2)+' / 2',480,20,20);txt(Math.max(0,T-t).toFixed(0)+' s',930,20,20,'#fff','right')}}}};
+
+function sprT(k,x,y,s,fh,fv,rot){const im=IMG[k];if(!im||!im.naturalWidth)return;const S=s*1.75;X.save();X.translate(x,y);X.rotate(rot||0);X.scale(fh?-1:1,fv?-1:1);X.drawImage(im,-S/2,-S/2,S,S);X.restore()}
+G.miroir={n:'Le bon reflet',src:'Pokémon Friends',hero:'pika',rival:'pohm',host:'phd',unit:'pts',
+ how:'Quel dessin est le reflet du Pokémon dans le miroir ? Attention aux images retournées ou tournées ! 6 manches.',
+ sim:d=>Math.round(6*Math.min(.85,.55*d)*rnd(.8,1.2)),
+ make(o){return mcGame(o,6,()=>{const k=shuf(ROSTER)[0],V=shuf([[1,0,0],[0,1,0],[0,0,Math.PI/2],[0,1,Math.PI/2]]);const ok=V.findIndex(v=>v[0]===1&&v[1]===0&&v[2]===0);return{ok,k,draw:(i,x,y)=>sprT(k,x,y,56,V[i][0],V[i][1],V[i][2])}},
+  q=>{bg('pokecenter');sprT(q.k,330,190,80,0,0,0);X.fillStyle='#bfe8ff';X.fillRect(470,90,20,200);txt('?',630,190,60,'#3a2340','center',null);spr('phd',110,190,90)})}};
+
+G.intrus={n:'Trouve l\'intrus',src:'Pokémon Friends',hero:'pika',rival:'morpeko',host:'phd',unit:'pts',
+ how:'Trois cartes montrent le même Pokémon, une seule est différente. Trouve l\'intrus le plus vite possible ! 6 manches.',
+ sim:d=>Math.round(6*Math.min(.85,.55*d)*rnd(.8,1.2)),
+ make(o){const LOOK=[['pika','pichu','raichu'],['posi','nega'],['pohm','pohmotte','pohmarmotte'],['raichu','raichuA'],['dedenne','morpeko','pachi','emolga'],['togede','mimiqui','pika']];
+  return mcGame(o,6,()=>{const g=shuf(LOOK)[0],[a,b]=shuf(g).slice(0,2),ok=ri(4);return{ok,draw:(i,x,y)=>spr(i===ok?b:a,x,y,62,false,1,'d',true)}},()=>{bg('forest');spr('phd',480,180,110);txt('Lequel est différent ?',480,290,28)})}};
+
+G.plus={n:'Combien de plus ?',src:'Pokémon Friends',hero:'pika',rival:'pohm',host:'phd',unit:'pts',
+ how:'Compare les deux groupes : combien y a-t-il de Pokémon en plus du côté qui en a le plus ? 6 manches.',
+ sim:d=>Math.round(6*Math.min(.85,.55*d)*rnd(.8,1.2)),
+ make(o){return mcGame(o,6,r=>{const a=3+ri(5+r),b=1+ri(a-1),k=shuf(ROSTER)[0],d=a-b;const pos=n=>Array.from({length:n},()=>[rnd(-150,150),rnd(-70,70)]);const L=pos(a),Rr=pos(b),left=Math.random()<.5;
+   const opts=shuf([...new Set([d,d+1,Math.max(0,d-1),d+2,d+3])].filter(v=>v!==d)).slice(0,3);const ch=shuf([d,...opts]);return{ok:ch.indexOf(d),L:left?L:Rr,R:left?Rr:L,k,draw:(i,x,y)=>txt(String(ch[i]),x,y,50,'#3a2340','center',null)}},
+  q=>{bg('field');rr(60,70,400,240,18,'#fff8','#3a2340');rr(500,70,400,240,18,'#fff8','#3a2340');q.L.forEach(([x,y])=>spr(q.k,260+x,190+y,36,false,1,'d',true));q.R.forEach(([x,y])=>spr(q.k,700+x,190+y,36,false,1,'d',true))})}};
+
+G.cafe={n:'Calcul des tuiles',src:'Pokémon Friends',hero:'pika',rival:'phd',host:'phd',unit:'pts',
+ how:'Additionne les tuiles de Voltorbataille (1, 2 ou 3) et choisis le bon total. 6 manches, de plus en plus de tuiles.',
+ sim:d=>Math.round(6*Math.min(.85,.55*d)*rnd(.8,1.2)),
+ make(o){return mcGame(o,6,r=>{const n=3+r,v=Array.from({length:n},()=>1+ri(3)),s=v.reduce((a,b)=>a+b,0);const opts=shuf([s-2,s-1,s+1,s+2,s+3].filter(x=>x>0)).slice(0,3);const ch=shuf([s,...opts]);return{ok:ch.indexOf(s),v,draw:(i,x,y)=>txt(String(ch[i]),x,y,50,'#3a2340','center',null)}},
+  q=>{bg('indoora');const w=Math.min(90,820/q.v.length);q.v.forEach((n,i)=>vft(n,480-(q.v.length-1)*w/2+i*w,180,w-10));txt('Total ?',480,280,30)})}};
+
+G.nombre={n:'Le nombre manquant',src:'Pokémon Friends',hero:'pika',rival:'morpeko',host:'phd',unit:'pts',
+ how:'Une suite de nombres a un trou. Trouve le nombre qui manque ! 6 manches.',
+ sim:d=>Math.round(6*Math.min(.85,.55*d)*rnd(.8,1.2)),
+ make(o){return mcGame(o,6,r=>{const st=1+ri(5),step=[1,2,3,5,10][Math.min(4,ri(2)+Math.floor(r/2))],L=6,seq=Array.from({length:L},(_,i)=>st+i*step),h=1+ri(L-2),ans=seq[h];const opts=shuf([ans-step,ans+step,ans+1,ans-1,ans+2].filter(x=>x!==ans&&x>0)).slice(0,3);const ch=shuf([ans,...opts]);
+   return{ok:ch.indexOf(ans),seq,h,draw:(i,x,y)=>txt(String(ch[i]),x,y,50,'#3a2340','center',null)}},
+  q=>{bg('city');q.seq.forEach((v,i)=>{const x=480-(q.seq.length-1)*65+i*130;rr(x-55,140,110,100,14,i===q.h?'#ffe680':'#fff8e7','#3a2340');txt(i===q.h?'?':String(v),x,190,44,'#3a2340','center',null)});spr('phd',90,190,70)})}};
+
+
+G.degaine={n:'Duel de réflexes',src:'Mario Party',hero:'pika',rival:'pohm',host:'libre',unit:'manches',
+ how:'Attends le signal « ! » puis appuie sur A le plus vite possible. Si tu appuies avant, tu perds la manche ! 3 manches gagnantes.',
+ sim:d=>ri(4),
+ make(o){let ps=0,cs=0,ph='wait',tt=0,go=rnd(1.5,4),cr=0,msg='',rt=0;
+ return{done:false,update(dt){tt+=dt;if(ph==='wait'){if(hit('a')){cs++;msg='Trop tôt !';bonk();ph='res';tt=0}else if(tt>=go){ph='go';tt=0;cr=rnd(.22,.45)/o.diff;sfx(1200,.1)}}
+   else if(ph==='go'){if(hit('a')){rt=tt;if(tt<cr){ps++;msg='Gagné en '+Math.round(tt*1000)+' ms !';ding()}else{cs++;msg=CH[o.rival].n+' était plus rapide';bonk()}ph='res';tt=0}else if(tt>=cr){cs++;msg=CH[o.rival].n+' a dégainé en '+Math.round(cr*1000)+' ms';bonk();ph='res';tt=0}}
+   else if(tt>1.6){if(ps>=3||cs>=3){this.done=true;this.res={win:ps>cs,ps,cs}}else{ph='wait';tt=0;go=rnd(1.5,4)}}},
+  draw(){bg('deserty');spr(o.hero,220,340,110,true);spr(o.rival,740,340,110);spr('libre',480,150,90);if(ph==='go')txt('!',480,280,120,'#ff5a3c');if(ph==='res')txt(msg,480,280,28,'#ffd23a');txt('Manches '+ps+' - '+cs,480,40,26)}}}};
+/* ---------- lancer un mini-jeu ---------- */
+function vsHTML(o){const g=G[o.id];const a=g.hero2?`<img class="gif" src="${gif('posi')}"><img class="gif" src="${gif('nega')}">`:`<img class="gif" src="${gif(o.hero)}">`;
+ return `<div class="vs">${a}${o.rival?`<span class="v">VS</span><img class="gif" src="${gif(o.rival)}">`:''}</div>`}
+function fmt(g,v){return g.low?v.toFixed(2)+' s':Math.round(v)+' '+g.unit}
+async function play(id,o){const g=G[id];o=Object.assign({id,hero:g.hero,rival:g.rival,diff:1,host:g.host},o);clearUI();
+ await card(`<h2>${g.n}</h2>${vsHTML(o)}<p><b>${CH[o.host].n} :</b> ${g.how}</p>`,[["C'est parti !",1]]);
+ const res=await new Promise(r=>{for(const k in HELD)HELD[k]=0;scene={g:g.make(o),cd:3,lc:0,end:0,cb:r}});
+ const best=S.best[id];if(res.win&&!g.solo&&g.unit!=='PV'&&G[id].sim){const better=best==null||(g.low?res.ps<best:res.ps>best);if(better){S.best[id]=res.ps;save()}}
+ const sc=g.solo?`<p>${g.unit==='essais'?(res.win?'Code trouvé en <b>'+res.ps+' essais</b>':'Code non trouvé…'):'Énigmes résolues : <b>'+res.ps+' / '+res.cs+'</b>'}</p>`:g.unit==='PV'?'':`<p style="font-size:20px">${CH[o.hero].n} : <b>${fmt(g,res.ps)}</b> &nbsp;·&nbsp; ${CH[o.rival].n} : <b>${fmt(g,res.cs)}</b></p>`;
+ const keep=o.noCard?null:await card(`<h2>${res.win?'Victoire !':'Défaite…'}</h2>${sc}`,[['Continuer',1]]);
+ scene=null;return res}
+
+/* ---------- aventure ---------- */
+const ADV=[
+ {g:'course',intro:[['rock','Première épreuve : le Sprint Tonnerre ! Face à toi, Raichu, le plus rapide de la piste !'],['raichu','Mon petit cousin veut me battre à la course ? Essaie un peu !']],win:[['raichu','Bien couru ! Tu peux maintenant me jouer dans tous les modes.']]},
+ {g:'briques',intro:[['rock','Épreuve de force : le Casse-briques !'],['pohm','On est amis, mais je ne te ferai pas de cadeau ! Je casse des briques depuis que je suis toute petite.']],win:[['pohm','Trop fort ! Je rejoins ton équipe, on va tout gagner ensemble.']]},
+ {g:'vol',intro:[['rock','Épreuve aérienne ! Pour voler, Pikachu passe le relais à Emolga.'],['emolga','Je m\'occupe du ciel ! Les anneaux, c\'est ma spécialité.'],['dedenne','Mes moustaches captent tout. Je ne raterai pas un seul anneau !']],win:[['dedenne','Tu voles plus vite que mes ondes ! Je te suis.']]},
+ {g:'escalade',intro:[['rock','La Grimpette ! Tout en haut du mât, un drapeau vous attend.'],['pachi','Grimper, c\'est ma vie ! Fais attention aux cailloux là-haut.']],win:[['pachi','Tu grimpes comme un écureuil ! Bienvenue dans la bande.']]},
+ {g:'quiz',host:'phd',intro:[['phd','Bonsoir ! Je suis Pikachu Scientifique. Pour mon quiz, il faut répondre juste, et vite !'],['morpeko','Enfin un vrai duel, Pikachu ! Mais j\'ai faim… et ça me met de mauvaise humeur.']],win:[['morpeko','Grrr… Tu as gagné cette fois. Mais je reste ton rival !'],['phd','Excellent ! Ton savoir est électrisant.']]},
+ {g:'surf',intro:[['rock','Direction la piscine géante ! Pika Surf sort sa planche.'],['raichuA','Sur l\'eau, je flotte sur ma queue. Tu ne me rattraperas pas !']],win:[['raichuA','Belle glisse ! On surfera encore ensemble.']]},
+ {g:'poids',intro:[['rock','L\'Haltérophilie ! Une barre très, très lourde…'],['pohmotte','Je m\'entraîne avec Pohm tous les jours. Soulever des poids, c\'est ma passion !'],['pohm','Courage Pikachu ! Pohmotte est super costaud.']],win:[['pohmotte','Quelle force ! Tu feras un excellent élève pour le maître.']]},
+ {g:'laby',intro:[['rock','Le Labyrinthe ! Les passages sont étroits : c\'est Pichu qui s\'y colle.'],['togede','Je roule en boule et je connais tous les raccourcis !']],win:[['togede','Tu as trouvé la sortie avant moi ? Bravo !']]},
+ {g:'duo',intro:[['rock','L\'Énigme du Duo ! Posipi et Négapi bougent en même temps.'],['posi','Plus ! Moi je vais sur l\'étoile de gauche !'],['nega','Moins ! Et moi celle de droite. Mais parfois je bouge à l\'envers…']],win:[['posi','On a réussi ensemble !'],['nega','On rejoint l\'équipe !']]},
+ {g:'combat',host:'libre',intro:[['libre','Je suis Pikachu Catcheur, l\'arbitre du ring ! Combat loyal, s\'il vous plaît !'],['mimiqui','Enfin seuls, Pikachu… Sous ce déguisement, c\'est moi la vraie star du Chapiteau !'],['pohm','Fais attention, son déguisement encaisse le premier coup !']],win:[['mimiqui','…Mon costume est tout froissé. Ce n\'est que partie remise.'],['libre','Victoire de Pikachu !']]},
+ {g:'finale',intro:[['rock','Le grand moment est arrivé ! Voici le maître du Chapiteau : Pohmarmotte !'],['pohmarmotte','Tu as battu tous mes élèves. Montre-moi ta force : trois épreuves, il t\'en faut deux.'],['pohm','Vas-y Pikachu, tu peux le faire !']],win:[['pohmarmotte','Tu es digne du titre de Champion du Chapiteau !'],['rock','Bravo ! Tous les pika-clones sont maintenant jouables partout !'],['belle','Reviens quand tu veux : les mini-jeux libres et le tournoi t\'attendent.']]}
+];
+const UNL={course:['raichu'],briques:['pohm'],vol:['emolga','dedenne'],escalade:['pachi'],quiz:['morpeko'],surf:['raichuA'],poids:['pohmotte'],laby:['pichu','togede'],duo:['posi','nega'],combat:['mimiqui'],finale:ROSTER};
+const GNAME=k=>k==='finale'?'Finale du Maître':G[k].n;
+const GHERO=k=>k==='finale'?'pohmarmotte':G[k].solo?'posi':G[k].rival;
+
+async function adventure(){clearUI();
+ if(S.st===0&&!S.seen){S.seen=1;save();await talk([['belle','Bienvenue au Grand Chapiteau Pika ! Je suis Pika Bergère, je veille sur le menu et sur tous les pika-clones.'],['rock','Mesdames et messieurs ! Ce soir, un jeune Pikachu se lance dans les épreuves du Chapiteau !'],['pohm','Pikachu ! C\'est moi, Pohm, ton amie ! Je serai là pour t\'encourager… sauf quand on s\'affrontera !'],['rock','Au sommet attend le grand maître Pohmarmotte. Bats ses spécialistes et il te recevra !'],['morpeko','Pfff, un Pikachu ? Le vrai champion ici, c\'est moi, Morpeko !'],['mimiqui','… Un jour, c\'est moi qu\'on applaudira à la place de Pikachu…']])}
+ const cells=ADV.map((s,i)=>{const lock=i>S.st,done=i<S.st;return `<div class="cell ${lock?'lock':''} ${done?'done':''}" data-i="${i}"><img class="gif" src="${gif(GHERO(s.g))}">${i+1}. ${GNAME(s.g)}</div>`}).join('');
+ const o=el(`<div class="ov"><div class="card" style="width:880px"><h2>Aventure : le Grand Chapiteau</h2><p>Monsieur Loyal présente les épreuves. Bats chaque spécialiste pour le débloquer.</p><div class="grid" style="grid-template-columns:repeat(6,1fr)">${cells}</div><div class="row"><button class="btn" id="advGo">${S.st>=ADV.length?'Rejouer la finale':'Épreuve suivante ▶'}</button><button class="btn alt" id="advBack">Retour</button></div></div></div>`);
+ UI.appendChild(o);navButtons(o);
+ o.querySelectorAll('.cell:not(.lock)').forEach(c=>c.onclick=()=>stage(+c.dataset.i));
+ $('advGo').onclick=()=>stage(Math.min(S.st,ADV.length-1));$('advBack').onclick=menu}
+async function stage(i){clearUI();const s=ADV[i];await talk(s.intro);let win;
+ if(s.g==='finale'){let w=0,l=0;for(const g of ['course','briques','poids']){const r=await play(g,{rival:'pohmarmotte',diff:1.15});r.win?w++:l++;if(w>=2||l>=2)break;clearUI();if(w+l<3)await say('rock','Score : '+w+' à '+l+'. Épreuve suivante !')}win=w>=2}
+ else{const r=await play(s.g,{host:s.host||G[s.g].host});win=r.win}
+ clearUI();
+ if(win){await talk(s.win);unlock(...UNL[s.g]);if(i>=S.st){S.st=i+1;save()}}
+ else await talk([['rock','Pas de chance ! Le public t\'applaudit quand même. Retente ta chance !'],['pohm','Allez, on y retourne ensemble !']]);
+ adventure()}
+
+/* ---------- mini-jeux libres ---------- */
+const FREE=['course','briques','vol','escalade','quiz','surf','poids','laby','duo','combat'];
+const PARTY=['haies','fanions','neige','disque','lampe','sumo','corde','memoire','simon','baies','taupe','compte','couleurs','glace','ampoules','rythme','traction','ballon','rochers','taquin','interrupteurs','code','ombre','suite','relais','foot','patate','esquive','batte','chemin','peche','lancer','chrono','sombre','miroir','intrus','plus','cafe','nombre','degaine'];
+function free(){clearUI();const av=FREE.filter((g,i)=>i<S.st||S.st>=ADV.length).concat(PARTY);const ALL=FREE.concat(PARTY);
+ const cells=ALL.map(g=>{const ok=av.includes(g);return `<div class="cell ${ok?'':'lock'}" data-g="${g}"><img class="gif" src="${gif(G[g].solo?G[g].hero==='posi'?'posi':G[g].hero:G[g].rival)}" style="width:44px;height:44px">${G[g].n}${S.best[g]!=null?'<br><small>Record : '+fmt(G[g],S.best[g])+'</small>':''}</div>`}).join('');
+ const o=el(`<div class="ov"><div class="card" style="width:920px;max-height:520px;overflow:auto"><h2>Mini-jeux libres (${ALL.length})</h2><p>Les jeux de fête sont ouverts tout de suite. Les épreuves de l\'Aventure se débloquent quand tu les gagnes.</p><div class="grid" style="grid-template-columns:repeat(7,1fr);font-size:11px">${cells}</div><div class="row"><button class="btn alt" id="fBack">Retour</button></div></div></div>`);
+ UI.appendChild(o);navButtons(o);$('fBack').onclick=menu;
+ o.querySelectorAll('.cell:not(.lock)').forEach(c=>c.onclick=async()=>{const g=c.dataset.g;let hero=G[g].hero;if(!G[g].hero2){hero=await pickChar('Avec qui joues-tu ?',G[g].hero);if(!hero)return free()}await play(g,{hero});free()})}
+function pickChar(title,def){return new Promise(res=>{clearUI();const cells=ROSTER.map(k=>{const ok=S.un.includes(k)||k===def;return `<div class="cell ${ok?'':'lock'} ${k===def?'on':''}" data-k="${k}"><img class="gif" src="${gif(k)}">${ok?CH[k].n:'???'}</div>`}).join('');
+ const o=el(`<div class="ov"><div class="card" style="width:860px"><h2>${title}</h2><div class="grid" style="grid-template-columns:repeat(8,1fr)">${cells}</div><div class="row"><button class="btn" id="pcOk">Jouer avec ${CH[def].n}</button><button class="btn alt" id="pcBack">Retour</button></div></div></div>`);
+ UI.appendChild(o);navButtons(o);o.querySelectorAll('.cell:not(.lock)').forEach(c=>c.onclick=()=>{clearUI();res(c.dataset.k)});$('pcOk').onclick=()=>{clearUI();res(def)};$('pcBack').onclick=()=>{clearUI();res(null)}})}
+
+/* ---------- tournoi ---------- */
+async function tournament(){const me=await pickChar('Tournoi : choisis ton pika-clone','pika');if(!me)return menu();
+ const pool=shuf(ROSTER.filter(k=>k!==me&&k!=='pohmarmotte'));const cpu=pool.slice(0,3);const P=[me,...cpu],coins=[0,0,0,0];
+ const games=shuf(Object.keys(G).filter(k=>G[k].sim&&!G[k].solo)).slice(0,5);clearUI();
+ await say('rock','Bienvenue au Tournoi des Pika-clones ! '+P.map(k=>CH[k].n).join(', ')+' s\'affrontent sur 5 épreuves. Les pièces décident du vainqueur !');
+ for(let r=0;r<games.length;r++){const g=games[r],gm=G[g];const hero=gm.hero==='emolga'||gm.hero==='pichu'?me:me;
+  const res=await play(g,{hero,rival:cpu[0],diff:1});
+  const sc=[res.ps,res.cs,gm.sim(1),gm.sim(1)];const ord=[0,1,2,3].sort((a,b)=>gm.low?sc[a]-sc[b]:sc[b]-sc[a]);const pay=[10,6,3,1];ord.forEach((p,i)=>coins[p]+=pay[i]);
+  const rows=ord.map((p,i)=>`<tr><td>${i+1}<sup>${i?'e':'er'}</sup></td><td><img class="gif" src="${gif(P[p])}"> ${CH[P[p]].n}</td><td>${fmt(gm,sc[p])}</td><td>+${pay[i]}<img src="gfx/COIN_GOLD.png" style="width:22px;height:22px;vertical-align:middle"></td><td><b>${coins[p]}</b><img src="gfx/COIN_GOLD.png" style="width:22px;height:22px;vertical-align:middle"></td></tr>`).join('');
+  clearUI();await card(`<h2>Épreuve ${r+1} / ${games.length} : ${gm.n}</h2><table class="sc">${rows}</table>`,[[r<games.length-1?'Épreuve suivante':'Résultats finaux',1]])}
+ const fin=[0,1,2,3].sort((a,b)=>coins[b]-coins[a]);const won=fin[0]===0;
+ await card(`<h2>Podium du Tournoi</h2><div class="vs">${fin.slice(0,3).map((p,i)=>`<div style="text-align:center"><img class="gif" src="${gif(P[p])}" style="width:${110-i*20}px;height:${110-i*20}px"><br><b>${i+1}. ${CH[P[p]].n}</b><br>${coins[p]}<img src="gfx/COIN_GOLD.png" style="width:22px;height:22px;vertical-align:middle"></div>`).join('')}</div>`,[['Retour au menu',1]]);
+ clearUI();await say('rock',won?'Et le vainqueur du tournoi est… TOI ! Quel spectacle !':'Le vainqueur est '+CH[P[fin[0]]].n+' ! Tu feras mieux la prochaine fois.');menu()}
+
+/* ---------- collection ---------- */
+function collection(){clearUI();const cells=ROSTER.map(k=>{const ok=S.un.includes(k);return `<div class="cell ${ok?'':'lock'}"><img class="gif" src="${gif(k)}">${ok?CH[k].n:'???'}</div>`}).join('');
+ const hosts=['belle','rock','phd','libre'].map(k=>`<div class="cell"><img class="gif" src="${gif(k)}">${CH[k].n.split(',')[0]}</div>`).join('');
+ const o=el(`<div class="ov"><div class="card" style="width:860px"><h2>Les Pika-clones</h2><p>${S.un.length} / ${ROSTER.length} jouables. Bats-les en Aventure pour les débloquer.</p><div class="grid" style="grid-template-columns:repeat(8,1fr)">${cells}</div><p style="margin-top:12px"><b>L'équipe du Chapiteau</b></p><div class="grid" style="grid-template-columns:repeat(8,1fr)">${hosts}</div><div class="row"><button class="btn alt" id="cBack">Retour</button></div></div></div>`);
+ UI.appendChild(o);navButtons(o);$('cBack').onclick=menu}
+
+/* ---------- menu ---------- */
+function menu(){clearUI();scene=null;
+ const lines=['Bienvenue au Grand Chapiteau ! Que veux-tu faire ?','Les pika-clones t\'attendent sous le chapiteau !','Un petit tournoi entre amis ?','Pohmarmotte observe les meilleurs athlètes…'];
+ const o=el(`<div id="menu"><div class="mcol"><h1 class="logo">PIKA<br>PARTY</h1><p class="sub">Le Grand Chapiteau des Pika-clones</p>
+ <button class="btn" id="mAdv">🎪 Aventure</button><button class="btn" id="mFree">🎮 Mini-jeux libres</button><button class="btn" id="mTour">🏆 Tournoi des Pika-clones</button><button class="btn" id="mCol">⚡ Les Pika-clones</button><button class="btn alt sm" id="mReset">Effacer la sauvegarde</button></div>
+ <div class="host"><div class="bub">${lines[ri(lines.length)]}</div><img class="gif" src="${gif('belle')}"><b style="color:#fff;text-shadow:0 2px 0 #3a2340">Pika Bergère</b></div><span class="ver">${VERSION}</span></div>`);
+ UI.appendChild(o);navButtons(o);
+ $('mAdv').onclick=adventure;$('mFree').onclick=free;$('mTour').onclick=tournament;$('mCol').onclick=collection;
+ $('mReset').onclick=async()=>{clearUI();const v=await card('<h2>Effacer la sauvegarde ?</h2><p>Ta progression et tes pika-clones débloqués seront perdus.</p>',[['Oui, effacer',1],['Non',0,'alt']]);if(v){S={un:['pika'],st:0,best:{}};save()}menu()}}
+window.PP={G,S,play,menu,stage,scene:()=>scene};
+menu();
+</script>
+</body>
+</html>
