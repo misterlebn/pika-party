@@ -62,9 +62,10 @@ body.touch #pad{display:flex}
 <body>
 <div id="stage"><canvas id="cv" width="960" height="540"></canvas><div id="ui"></div></div>
 <div id="pad"><div class="g"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div><button class="a" data-k="a">A</button></div>
+<script src="carnet.js"></script>
 <script>
 'use strict';
-const VERSION='V00.07';
+const VERSION='V00.08';
 /* ---------- personnages ---------- */
 const CH={
  pika:{n:'Pikachu',id:25},emolga:{n:'Emolga',id:587},posi:{n:'Posipi',id:311},nega:{n:'Négapi',id:312},
@@ -806,7 +807,8 @@ function fmt(g,v){return g.low?v.toFixed(2)+' s':Math.round(v)+' '+g.unit}
 async function play(id,o){const g=G[id];o=Object.assign({id,hero:g.hero,rival:g.rival,diff:1,host:g.host},o);clearUI();
  await card(`<h2>${g.n}</h2>${vsHTML(o)}<p><b>${CH[o.host].n} :</b> ${g.how}</p>`,[["C'est parti !",1]]);
  const res=await new Promise(r=>{for(const k in HELD)HELD[k]=0;scene={g:g.make(o),cd:3,lc:0,end:0,cb:r}});
- const best=S.best[id];if(res.win&&!g.solo&&g.unit!=='PV'&&G[id].sim){const better=best==null||(g.low?res.ps<best:res.ps>best);if(better){S.best[id]=res.ps;save()}}
+ const best=S.best[id];if(res.win&&!g.solo&&g.unit!=='PV'&&G[id].sim){const better=best==null||(g.low?res.ps<best:res.ps>best);if(better){if(best!=null)psAdd('rec');S.best[id]=res.ps;save()}}
+ psGame(id,res.win);
  const sc=g.solo?`<p>${g.unit==='essais'?(res.win?'Code trouvé en <b>'+res.ps+' essais</b>':'Code non trouvé…'):'Énigmes résolues : <b>'+res.ps+' / '+res.cs+'</b>'}</p>`:g.unit==='PV'?'':`<p style="font-size:20px">${CH[o.hero].n} : <b>${fmt(g,res.ps)}</b> &nbsp;·&nbsp; ${CH[o.rival].n} : <b>${fmt(g,res.cs)}</b></p>`;
  const keep=o.noCard?null:await card(`<h2>${res.win?'Victoire !':'Défaite…'}</h2>${sc}`,[['Continuer',1]]);
  scene=null;return res}
@@ -840,7 +842,7 @@ async function stage(i){clearUI();const s=ADV[i];await talk(s.intro);let win;
  if(s.g==='finale'){let w=0,l=0;for(const g of ['course','briques','poids']){const r=await play(g,{rival:'pohmarmotte',diff:1.15});r.win?w++:l++;if(w>=2||l>=2)break;clearUI();if(w+l<3)await say('rock','Score : '+w+' à '+l+'. Épreuve suivante !')}win=w>=2}
  else{const r=await play(s.g,{host:s.host||G[s.g].host});win=r.win}
  clearUI();
- if(win){await talk(s.win);unlock(...UNL[s.g]);if(i>=S.st){S.st=i+1;save()}}
+ if(win){psAdd('adv');await talk(s.win);unlock(...UNL[s.g]);if(i>=S.st){S.st=i+1;save()}}
  else await talk([['rock','Pas de chance ! Le public t\'applaudit quand même. Retente ta chance !'],['pohm','Allez, on y retourne ensemble !']]);
  adventure()}
 
@@ -848,7 +850,7 @@ async function stage(i){clearUI();const s=ADV[i];await talk(s.intro);let win;
 const FREE=['course','briques','vol','escalade','quiz','surf','poids','laby','duo','combat'];
 const PARTY=['haies','fanions','neige','disque','lampe','sumo','corde','memoire','simon','baies','taupe','compte','couleurs','glace','ampoules','rythme','traction','ballon','rochers','taquin','interrupteurs','code','ombre','suite','relais','foot','patate','esquive','batte','chemin','peche','lancer','chrono','sombre','miroir','intrus','plus','cafe','nombre','degaine'];
 function free(){clearUI();const av=FREE.filter((g,i)=>i<S.st||S.st>=ADV.length).concat(PARTY);const ALL=FREE.concat(PARTY);
- const cells=ALL.map(g=>{const ok=av.includes(g);return `<div class="cell ${ok?'':'lock'}" data-g="${g}"><img class="gif" src="${gif(G[g].solo?G[g].hero==='posi'?'posi':G[g].hero:G[g].rival)}" style="width:44px;height:44px">${G[g].n}${S.best[g]!=null?'<br><small>Record : '+fmt(G[g],S.best[g])+'</small>':''}</div>`}).join('');
+ const cells=ALL.map(g=>{const ok=av.includes(g);return `<div class="cell ${ok?'':'lock'}" data-g="${g}"><img class="gif" src="${gif(G[g].solo?G[g].hero==='posi'?'posi':G[g].hero:G[g].rival)}" style="width:44px;height:44px">${G[g].n}${medal(g)}${g===featG()?' <small style="color:#ffd23a">★ jeu du jour</small>':''}${S.best[g]!=null?'<br><small>Record : '+fmt(G[g],S.best[g])+'</small>':''}</div>`}).join('');
  const o=el(`<div class="ov"><div class="card" style="width:920px;max-height:520px;overflow:auto"><h2>Mini-jeux libres (${ALL.length})</h2><p>Les jeux de fête sont ouverts tout de suite. Les épreuves de l\'Aventure se débloquent quand tu les gagnes.</p><div class="grid" style="grid-template-columns:repeat(7,1fr);font-size:11px">${cells}</div><div class="row"><button class="btn alt" id="fBack">Retour</button></div></div></div>`);
  UI.appendChild(o);navButtons(o);$('fBack').onclick=menu;
  o.querySelectorAll('.cell:not(.lock)').forEach(c=>c.onclick=async()=>{const g=c.dataset.g;let hero=G[g].hero;if(!G[g].hero2){hero=await pickChar('Avec qui joues-tu ?',G[g].hero);if(!hero)return free()}await play(g,{hero});free()})}
@@ -866,7 +868,7 @@ async function tournament(){const me=await pickChar('Tournoi : choisis ton pika-
   const sc=[res.ps,res.cs,gm.sim(1),gm.sim(1)];const ord=[0,1,2,3].sort((a,b)=>gm.low?sc[a]-sc[b]:sc[b]-sc[a]);const pay=[10,6,3,1];ord.forEach((p,i)=>coins[p]+=pay[i]);
   const rows=ord.map((p,i)=>`<tr><td>${i+1}<sup>${i?'e':'er'}</sup></td><td><img class="gif" src="${gif(P[p])}"> ${CH[P[p]].n}</td><td>${fmt(gm,sc[p])}</td><td>+${pay[i]}<img src="gfx/COIN_GOLD.png" style="width:22px;height:22px;vertical-align:middle"></td><td><b>${coins[p]}</b><img src="gfx/COIN_GOLD.png" style="width:22px;height:22px;vertical-align:middle"></td></tr>`).join('');
   clearUI();await card(`<h2>Épreuve ${r+1} / ${games.length} : ${gm.n}</h2><table class="sc">${rows}</table>`,[[r<games.length-1?'Épreuve suivante':'Résultats finaux',1]])}
- const fin=[0,1,2,3].sort((a,b)=>coins[b]-coins[a]);const won=fin[0]===0;
+ const fin=[0,1,2,3].sort((a,b)=>coins[b]-coins[a]);const won=fin[0]===0;psAdd('t');if(won)psAdd('tw');
  await card(`<h2>Podium du Tournoi</h2><div class="vs">${fin.slice(0,3).map((p,i)=>`<div style="text-align:center"><img class="gif" src="${gif(P[p])}" style="width:${110-i*20}px;height:${110-i*20}px"><br><b>${i+1}. ${CH[P[p]].n}</b><br>${coins[p]}<img src="gfx/COIN_GOLD.png" style="width:22px;height:22px;vertical-align:middle"></div>`).join('')}</div>`,[['Retour au menu',1]]);
  clearUI();await say('rock',won?'Et le vainqueur du tournoi est… TOI ! Quel spectacle !':'Le vainqueur est '+CH[P[fin[0]]].n+' ! Tu feras mieux la prochaine fois.');menu()}
 
@@ -885,6 +887,34 @@ function menu(){clearUI();scene=null;
  UI.appendChild(o);navButtons(o);
  $('mAdv').onclick=adventure;$('mFree').onclick=free;$('mTour').onclick=tournament;$('mCol').onclick=collection;
  $('mReset').onclick=async()=>{clearUI();const v=await card('<h2>Effacer la sauvegarde ?</h2><p>Ta progression et tes pika-clones débloqués seront perdus.</p>',[['Oui, effacer',1],['Non',0,'alt']]);if(v){S={un:['pika'],st:0,best:{}};save()}menu()}}
+/* ---------- progression longue : statistiques, médailles, jeu du jour, Pika-pièces, carnet ---------- */
+const PS=()=>S.ps||(S.ps={pl:0,w:0,t:0,tw:0,adv:0,rec:0,feat:0,g:{}});
+function psAdd(k,n=1){const p=PS();p[k]=(p[k]||0)+n;save()}
+const featG=()=>{const d=new Date(),k=d.getFullYear()*500+d.getMonth()*40+d.getDate(),L=Object.keys(G).filter(g=>G[g].sim||G[g].solo);return L[(k*2654435761>>>0)%L.length]};
+function psGame(id,win){const p=PS(),g=p.g[id]||(p.g[id]={n:0,w:0});g.n++;p.pl++;if(win){g.w++;p.w++}if(id===featG()){p.feat++;if(window.Carnet)Carnet.xp(win?120:60)}p.kinds=Object.keys(p.g).filter(k=>p.g[k].w>0).length;save()}
+const MED=[[1,'🥉'],[5,'🥈'],[15,'🥇']];
+const medalN=g=>{const w=(PS().g[g]||{}).w||0;let t=0;for(const [n] of MED)if(w>=n)t++;return t};
+const medal=g=>{const t=medalN(g);return t?' '+MED[t-1][1]:''};
+const PCLONE=k=>400+250*Math.max(0,S.un.length-1);
+if(window.Carnet)Carnet.init({id:'pika',lang:()=>'fr',pos:{right:'14px',top:'14px'},data:()=>S,persist:save,
+ visible:()=>!scene&&!!document.getElementById('menu'),
+ counters:()=>{const p=PS();let m=0;for(const g in G)m+=medalN(g);return{pl:p.pl,w:p.w,t:p.t,tw:p.tw,adv:p.adv,rec:p.rec,feat:p.feat,med:m,kinds:p.kinds||0,un:S.un.length}},
+ xp:{pl:40,w:60,t:150,tw:300,adv:200,rec:120,med:150,un:250},xpBase:300,xpStep:900,
+ give:(k,m)=>{S.pc=(S.pc||0)+(k==='rare'?120:30)*m;save()},
+ cashTxt:m=>'+'+30*m+' Pika-pièces',rareTxt:m=>'+'+120*m+' Pika-pièces',cashIcon:'🪙',rareIcon:'💰',
+ unitHelp:()=>'🪙 = 30 Pika-pièces, 💰 = 120 Pika-pièces.',
+ xpHelp:()=>'Chaque mini-jeu joué, gagné, chaque record, médaille, tournoi et épreuve de l’Aventure rapporte de l’XP. Le jeu du jour rapporte de l’XP en plus.',
+ titles:[['Spectateur'],['Apprenti artiste'],['Jongleur'],['Acrobate'],['Équilibriste'],['Dompteur'],['Vedette'],['Star du Chapiteau'],['Champion de la piste'],['Légende du cirque'],['Maître du Chapiteau']].map(t=>[t[0],t[0]]),
+ missions:[{k:'pl',n:3,fr:'Joue {n} mini-jeux'},{k:'w',n:2,fr:'Gagne {n} mini-jeux'},{k:'feat',n:1,fr:'Joue au jeu du jour'},{k:'rec',n:1,fr:'Bats un de tes records'},{k:'t',n:1,fr:'Termine un tournoi'},{k:'adv',n:1,fr:'Gagne une épreuve de l’Aventure'},{k:'w',n:5,fr:'Gagne {n} mini-jeux'},{k:'med',n:1,fr:'Obtiens une nouvelle médaille'}].map(m=>Object.assign(m,{en:m.fr})),
+ extra:()=>{const p=PS(),f=featG();let tot=0,got=0;const L=Object.keys(G).filter(g=>G[g].sim||G[g].solo);for(const g of L){tot+=3;got+=medalN(g)}
+  const lock=ROSTER.filter(k=>!S.un.includes(k)),c=PCLONE();
+  return `<h3>★ Jeu du jour : ${G[f].n}</h3><p class="mu">Il change chaque jour et rapporte de l’XP en plus. Retrouve-le dans les Mini-jeux libres.</p>
+  <h3>🏅 Médailles <span class="mu">${got} / ${tot}</span></h3><p class="mu">Gagne un mini-jeu 1, 5 puis 15 fois : 🥉 bronze, 🥈 argent, 🥇 or.</p>
+  <h3>🪙 Pika-pièces : ${S.pc||0}</h3><p class="mu">Elles servent à débloquer des pika-clones sans attendre de les battre en Aventure.</p>
+  ${lock.length?`<div>${lock.slice(0,6).map(k=>`<button class="bt" data-ck="clone:${k}" ${((S.pc||0)<c)?'disabled':''}>${CH[k].n} · ${c} 🪙</button>`).join('')}</div>`:'<p class="mu">Tous les pika-clones sont débloqués !</p>'}
+  <p class="mu">${p.pl} mini-jeux joués, ${p.w} gagnés, ${p.tw} tournoi(s) gagné(s) sur ${p.t}.</p>`},
+ action:a=>{if(a.startsWith('clone:')){const k=a.slice(6),c=PCLONE();if((S.pc||0)>=c&&!S.un.includes(k)){S.pc-=c;unlock(k);Carnet.note('⚡ '+CH[k].n+' rejoint ta troupe !',1)}}}});
+
 window.PP={G,S,play,menu,stage,scene:()=>scene};
 menu();
 </script>
