@@ -897,7 +897,7 @@ const medalN=g=>{const w=(PS().g[g]||{}).w||0;let t=0;for(const [n] of MED)if(w>
 const medal=g=>{const t=medalN(g);return t?' '+MED[t-1][1]:''};
 const PCLONE=k=>400+250*Math.max(0,S.un.length-1);
 if(window.Carnet)Carnet.init({id:'pika',lang:()=>'fr',pos:{right:'14px',top:'14px'},data:()=>S,persist:save,
- visible:()=>!scene&&!!document.getElementById('menu'),
+ visible:()=>!scene&&!!document.getElementById('menu'),canAuto:()=>!!S.seen,
  counters:()=>{const p=PS();let m=0;for(const g in G)m+=medalN(g);return{pl:p.pl,w:p.w,t:p.t,tw:p.tw,adv:p.adv,rec:p.rec,feat:p.feat,med:m,kinds:p.kinds||0,un:S.un.length}},
  xp:{pl:40,w:60,t:150,tw:300,adv:200,rec:120,med:150,un:250},xpBase:300,xpStep:900,
  give:(k,m)=>{S.pc=(S.pc||0)+(k==='rare'?120:30)*m;save()},

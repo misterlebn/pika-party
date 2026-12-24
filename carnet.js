@@ -30,7 +30,7 @@ function tick(){if(!cfg)return;let c;try{c=D()}catch(e){return}const n=snap();if
  let g=0;for(const k in cfg.xp||{}){const d=(n[k]||0)-(c.s[k]||0);if(d>0)g+=d*cfg.xp[k]}c.s=n;
  if(cfg.missions)misUp(n);
  if(g>0){xpAdd(g);save()}badge();
- if(cfg.autoOpen!==false&&shown!==day()&&calReady()&&visible()&&!open()){shown=day();show()}}
+ if(cfg.autoOpen!==false&&shown!==day()&&calReady()&&visible()&&!open()&&canAuto()){shown=day();show()}}
 // ----- récompenses -----
 function give(kind,m){try{cfg.give(kind,m)}catch(e){console.error(e)}save()}
 function rw(r){const a=[];if(r.cash)a.push(cfg.cashTxt?cfg.cashTxt(r.cash):'+'+r.cash);if(r.rare)a.push(cfg.rareTxt?cfg.rareTxt(r.rare):'+'+r.rare+' ★');return a.join(', ')}
@@ -64,6 +64,7 @@ const CSS=`#ckB{position:fixed;z-index:9998;width:46px;height:46px;border-radius
 function note(t,big){if(cfg.toast&&!big){try{cfg.toast(t);return}catch(e){}}let w=$('ckT');if(!w){w=document.createElement('div');w.id='ckT';document.body.appendChild(w)}const d=document.createElement('div');d.textContent=t;w.appendChild(d);setTimeout(()=>d.remove(),4200);
  if(cfg.sound)try{cfg.sound()}catch(e){}}
 const open=()=>!!$('ckO');
+const canAuto=()=>{try{return !cfg.canAuto||cfg.canAuto()}catch(e){return false}};
 const visible=()=>{try{return !cfg.visible||cfg.visible()}catch(e){return true}};
 function ready(){if(calReady())return 1;if(!cfg.missions)return 0;const mi=misToday(),n=snap()||{};return mi.m.filter(m=>!m.got&&misVal(m,n)>=cfg.missions[m.j].n).length}
 function badge(){const b=$('ckB');if(!b)return;b.style.display=visible()?'flex':'none';const c=D(),r=calReady();b.classList.toggle('rdy',r);b.innerHTML=`🎒<b>${L('Nv','Lv')} ${c.l}</b>${r?'<i>!</i>':''}`;b.title=L('Carnet du dresseur','Trainer notebook')}
